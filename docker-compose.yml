@@ -1,6 +1,4 @@
-# OPTIONAL fallback: runs the whole stack with a plain Postgres container and no Supabase DB.
-# You still need Supabase Auth values in .env (local `npx supabase start` works; the api container
-# then cannot reach 127.0.0.1, so prefer running api/frontend on the host in that mode).
+# Runs the whole stack locally: plain Postgres + migrations + API + frontend. No external services.
 services:
   db:
     image: postgres:16
@@ -22,11 +20,19 @@ services:
     environment: &backend-env
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-reservehub}:${POSTGRES_PASSWORD:-reservehub}@db:5432/${POSTGRES_DB:-reservehub}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
-      SUPABASE_JWKS_URL: ${SUPABASE_JWKS_URL:-}
-      SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (>= 32 chars)}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-authenticated}
-      JWT_ISSUER: ${JWT_ISSUER:-}
+      JWT_ISSUER: ${JWT_ISSUER:-reservehub}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-15}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-ReserveHub <no-reply@reservehub.local>}
+      EMAIL_API_KEY: ${EMAIL_API_KEY:-}
     depends_on:
       db: { condition: service_healthy }
 
@@ -42,10 +48,13 @@ services:
       context: ./frontend
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
-        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
-        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
     ports: ["5173:80"]
     depends_on: [api]
+
+  mailpit:                       # local catch-all inbox: http://localhost:8025
+    image: axllent/mailpit
+    ports: ["8025:8025", "1025:1025"]
+
 
 volumes:
   reservehub-pgdata:

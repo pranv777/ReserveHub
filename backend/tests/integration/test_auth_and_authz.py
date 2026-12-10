@@ -27,20 +27,20 @@ def test_expired_and_forged_tokens(client):
     assert (r.status_code, r.json()["error"]["code"]) == (401, "invalid_token")
 
 
-def test_valid_token_creates_member_profile_on_first_request(client):
-    uid = uuid.uuid4()
+def test_valid_token_for_unknown_user_is_rejected(client):
     r = client.get(
-        "/api/v1/me", headers={"Authorization": f"Bearer {make_token(uid, 'new@example.test')}"}
+        "/api/v1/me",
+        headers={
+            "Authorization": f"Bearer {make_token(uuid.uuid4(), 'x@example.test')}",
+        },
     )
-    assert r.status_code == 200
-    assert r.json()["role"] == "member"
-    assert r.json()["email"] == "new@example.test"
+    assert (r.status_code, r.json()["error"]["code"]) == (401, "invalid_token")
 
 
 def test_role_claims_in_token_are_ignored(client):
-    uid = uuid.uuid4()
+    user = create_user()
     token = make_token(
-        uid, role="admin", app_metadata={"role": "admin"}, user_metadata={"role": "admin"}
+        user.id, role="admin", app_metadata={"role": "admin"}, user_metadata={"role": "admin"}
     )
     h = {"Authorization": f"Bearer {token}"}
     assert client.get("/api/v1/me", headers=h).json()["role"] == "member"

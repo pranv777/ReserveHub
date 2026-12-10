@@ -12,9 +12,23 @@ export class ApiError extends Error {
 }
 
 type TokenProvider = () => Promise<string | null>;
+
 let tokenProvider: TokenProvider = async () => null;
 export function setTokenProvider(fn: TokenProvider): void {
   tokenProvider = fn;
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+/** Called when a request that carried a token comes back 401 (expired or revoked session). */
+export function setUnauthorizedHandler(fn: (() => void) | null): void {
+  unauthorizedHandler = fn;
+}
+
+type Refresher = () => Promise<boolean>;
+let refresher: Refresher | null = null;
+/** Returns true when a fresh access token is available. May throw (offline/5xx) to keep the session. */
+export function setRefresher(fn: Refresher | null): void {
+  refresher = fn;
 }
 
 const BASE = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000").replace(/\/$/, "");
@@ -40,7 +54,7 @@ function qs(query?: Query): string {
 }
 
 /** The single place that talks HTTP. Components never call fetch directly. */
-export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+async function send<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const token = await tokenProvider();
   const headers: Record<string, string> = { Accept: "application/json", ...opts.headers };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
@@ -74,6 +88,21 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
     );
   }
   return data as T;
+}
+
+export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+  try {
+    return await send<T>(path, opts);
+  } catch (err) {
+    if (!(err instanceof ApiError) || err.status !== 401) throw err;
+    if (err.code === "token_expired" && refresher && (await refresher())) {
+      return send<T>(path, opts); // retried once with the new access token (same Idempotency-Key)
+    }
+    if (["token_expired", "invalid_token", "not_authenticated"].includes(err.code)) {
+      unauthorizedHandler?.();
+    }
+    throw err;
+  }
 }
 
 export function errorMessage(err: unknown): string {

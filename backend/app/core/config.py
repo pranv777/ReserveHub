@@ -17,11 +17,30 @@ class Settings(BaseSettings):
     # Comma separated explicit origins. Never "*" (credentials/Authorization are used).
     cors_origins: str = "http://localhost:5173"
 
-    # Auth: set EITHER the JWKS URL (asymmetric keys, preferred) OR the HS256 secret.
-    supabase_jwks_url: str | None = None
-    supabase_jwt_secret: str | None = None
+    # Auth: the API signs and verifies its own HS256 tokens.
+    # At least 32 characters. Generate with the following command.
+    # python -c "import secrets; print(secrets.token_urlsafe(48))"
+    jwt_secret: str = ""
     jwt_audience: str = "authenticated"
-    jwt_issuer: str | None = None
+    jwt_issuer: str = "reservehub"
+    access_token_minutes: int = 15
+    refresh_token_days: int = 30
+    verify_token_hours: int = 24
+    reset_token_minutes: int = 60
+    login_max_failures: int = 5
+    login_window_minutes: int = 15
+
+    # Links in emails point here (the deployed frontend origin, no trailing slash needed).
+    frontend_url: str = "http://localhost:5173"
+
+    # Outgoing mail (SMTP). Leave smtp_host empty to disable sending.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_starttls: bool = True  # ignored on port 465 (implicit TLS)
+    smtp_from: str = "ReserveHub <no-reply@example.com>"
+    email_api_key: str = ""
 
     @field_validator("database_url")
     @classmethod

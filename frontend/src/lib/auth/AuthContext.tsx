@@ -1,79 +1,74 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { getMe } from "../api/endpoints";
+import { setUnauthorizedHandler } from "../api/client";
+import { getMe, login, logout, register, verifyEmail as verifyEmailRequest } from "../api/endpoints";
 import type { Me } from "../api/types";
-import { supabase } from "./supabase";
+import {
+  SESSION_KEY, clearStoredSession, currentRefreshToken, readStoredSession, storeSession, type Session,
+} from "./session";
 
 interface AuthState {
   session: Session | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, displayName?: string) => Promise<{ needsConfirmation: boolean }>;
+  /** Creates the account and emails a verification link; does not sign in. */
+  signUp: (email: string, password: string, displayName?: string) => Promise<void>;
+  verifyEmail: (token: string) => Promise<void>;
   signOut: () => Promise<void>;
-  verifySignupOtp: (email: string, token: string) => Promise<void>;
-  resendSignupOtp: (email: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [session, setSession] = useState<Session | null>(() => readStoredSession());
   const queryClient = useQueryClient();
 
-  useEffect(() => {
-    let active = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (active) {
-        setSession(data.session);
-        setLoading(false);
-      }
-    });
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
-      if (!next) queryClient.clear();
-    });
-    return () => {
-      active = false;
-      data.subscription.unsubscribe();
-    };
+  const endSession = useCallback(() => {
+    clearStoredSession();
+    setSession(null);
+    queryClient.clear();
   }, [queryClient]);
 
+  useEffect(() => {
+    setUnauthorizedHandler(endSession); // refresh failed / token revoked -> back to sign in
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === SESSION_KEY) setSession(readStoredSession()); // sign in/out in another tab
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      setUnauthorizedHandler(null);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [endSession]);
+
   const signIn = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(error.message);
+    setSession(storeSession(await login(email, password)));
   }, []);
 
   const signUp = useCallback(async (email: string, password: string, displayName?: string) => {
     // Only identity data is sent. There is no role field: roles live in the API database.
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: displayName ? { display_name: displayName } : undefined },
-    });
-    if (error) throw new Error(error.message);
-    return { needsConfirmation: data.session === null };
+    await register(email, password, displayName);
   }, []);
 
-  const verifySignupOtp = useCallback(async (email: string, token: string) => {
-    // On success Supabase returns a session; onAuthStateChange picks it up.
-    const { error } = await supabase.auth.verifyOtp({ email, token, type: "signup" });
-    if (error) throw new Error(error.message);
-  }, []);
-
-  const resendSignupOtp = useCallback(async (email: string) => {
-    const { error } = await supabase.auth.resend({ type: "signup", email });
-    if (error) throw new Error(error.message);
+  const verifyEmail = useCallback(async (token: string) => {
+    setSession(storeSession(await verifyEmailRequest(token)));
   }, []);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
-  }, []);
+    const refreshToken = currentRefreshToken(); // latest value: it rotates on every refresh
+    if (refreshToken) {
+      try {
+        await logout(refreshToken);
+      } catch {
+        /* sign out locally even if the server is unreachable */
+      }
+    }
+    endSession();
+  }, [endSession]);
 
   const value = useMemo(
-    () => ({ session, loading, signIn, signUp, signOut, verifySignupOtp, resendSignupOtp }),
-    [session, loading, signIn, signUp, signOut, verifySignupOtp, resendSignupOtp],
+    () => ({ session, loading: false, signIn, signUp, verifyEmail, signOut }),
+    [session, signIn, signUp, verifyEmail, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

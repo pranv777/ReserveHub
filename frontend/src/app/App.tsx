@@ -11,6 +11,9 @@ import { DiscoveryPage } from "../features/resources/DiscoveryPage";
 import { WaitlistPage } from "../features/waitlist/WaitlistPage";
 import { HomeRoute } from "../features/landing/LandingPage";
 import { DocsPage } from "../features/docs/DocsPage";
+import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
+import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
+import { VerifyEmailPage } from "../features/auth/VerifyEmailPage";
 
 export function App() {
   return (
@@ -18,6 +21,10 @@ export function App() {
       <Route path="/" element={<HomeRoute />} />
       <Route path="/docs" element={<DocsPage />} />
       <Route path="/signin" element={<SignInPage />} />
+      <Route path="/signin" element={<SignInPage />} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route path="/availability" element={<DiscoveryPage />} />

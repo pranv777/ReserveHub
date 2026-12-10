@@ -6,9 +6,7 @@ RUN npm ci || npm install
 COPY . .
 # Public, build-time values only (no backend secrets ever enter this image).
 ARG VITE_API_BASE_URL=http://localhost:8000
-ARG VITE_SUPABASE_URL
-ARG VITE_SUPABASE_ANON_KEY
-ENV VITE_API_BASE_URL=$VITE_API_BASE_URL VITE_SUPABASE_URL=$VITE_SUPABASE_URL VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 RUN npm run build
 
 FROM nginx:1.27-alpine

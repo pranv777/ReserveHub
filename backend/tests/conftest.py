@@ -18,10 +18,9 @@ TEST_DB = os.environ.get(
     "postgresql+psycopg://reservehub:reservehub@localhost:5433/reservehub_test",
 )
 os.environ["DATABASE_URL"] = TEST_DB
-os.environ["SUPABASE_JWT_SECRET"] = "test-secret-test-secret-test-secret-123456"  # noqa: S105
-# Empty strings override any values in backend/.env so tests always use the test HS256 secret.
-os.environ["SUPABASE_JWKS_URL"] = ""
-os.environ["JWT_ISSUER"] = ""
+os.environ["JWT_SECRET"] = "test-secret-test-secret-test-secret-123456"  # noqa: S105
+os.environ["JWT_ISSUER"] = "reservehub"
+os.environ["JWT_AUDIENCE"] = "authenticated"
 os.environ.setdefault("LOG_LEVEL", "WARNING")
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -55,7 +54,7 @@ def clean_db(migrated_db):
 
     tables = (
         "audit_events, notifications, idempotency_records, waitlist_entries, bookings, "
-        "availability_slots, resources, profiles"
+        "availability_slots, resources, auth_tokens, refresh_tokens, rate_limit_events, profiles"
     )
     with get_engine().begin() as conn:
         conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
