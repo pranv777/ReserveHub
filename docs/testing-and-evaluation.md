@@ -25,7 +25,7 @@ Excluded from CI: full-stack Playwright (needs a live Auth provider) — run loc
 | 2026-10-23 | SQL migration `0002_lockdown_rls.sql` + `scripts/migrate_sql.sh` on PostgreSQL 16 with simulated `anon`/`authenticated` roles | `scripts/migrate_sql.sh` | applied 0001→0002 on a fresh DB, re-run applied 0; all tables had RLS; anon/authenticated got `permission denied`; owner still read; down/up worked; 0002 refused without 0001. Not run against real Supabase. |
 | — | pytest / ruff / mypy | — | **not run** (package registry unreachable in generating environment) |
 | — | Vitest / tsc / eslint / build / Playwright | — | **not run** (same reason) |
-| — | Concurrency experiment (`scripts/concurrency_eval.py`) | — | **not run** |
+| 2026-11-17 | Black-box concurrency evaluation over HTTP (local API + PostgreSQL via Supabase CLI) | `python scripts/concurrency_eval.py --attempts 40 --rounds 10` | 10 rounds × 40 simultaneous bookings of one slot: exactly 1×201 and 39×409 each round, 1 confirmed booking in the DB each round (0 double bookings). 40 simultaneous retries with one idempotency key: all 201, 1 distinct booking id, 1 row. Same key with a different payload: 409. Single local uvicorn process; not a production-scale test. |
 | — | k6 load test (`scripts/loadtest.js`) | — | **not run** |
 
 Fill the table after running; for load tests also record hardware/container limits, DB size, VUs, duration, RPS, p50/p95/p99, error rate.

@@ -2,7 +2,7 @@
 """Black-box evaluation against a RUNNING API (HTTP). Reports measured outcomes only.
 
 Needs a database whose users/admin exist; it mints test tokens, so the API must be started with
-SUPABASE_JWT_SECRET equal to --secret (use a throwaway local stack, never production).
+JWT_SECRET equal to --secret (use a throwaway local stack, never production).
 
   python scripts/concurrency_eval.py --base http://localhost:8000 --secret <hs256> \
       --database-url postgresql://... --attempts 40 --rounds 10
@@ -23,7 +23,8 @@ import psycopg
 
 def token(secret, uid):
     now = int(time.time())
-    return jwt.encode({"sub": str(uid), "aud": "authenticated", "iat": now, "exp": now + 3600}, secret, algorithm="HS256")
+    claims = {"sub": str(uid), "aud": "authenticated", "iss": "reservehub", "iat": now, "exp": now + 3600}
+    return jwt.encode(claims, secret, algorithm="HS256")
 
 
 def main():

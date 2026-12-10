@@ -75,8 +75,8 @@ export function DocsPage() {
           <Section id="getting-started" title="Getting started">
             <ol className={ol}>
               <li>Choose <strong>Create an account</strong> and enter your email and a password of at least 8 characters. Type the password twice to confirm it.</li>
-              <li>We email you a 6-digit code. Enter it on the next screen. The code expires after a short time; use <strong>Resend code</strong> (available 60 seconds after the last one) if it runs out.</li>
-              <li>Once the code is accepted your account is ready and you are signed in.</li>
+              <li>We email you a verification link. Open it to confirm your address; you are then signed in. If it expires, sign in and choose <strong>Resend verification email</strong>.</li>
+              <li>Forgot your password? Use <strong>Forgot password?</strong> on the sign-in page. Reset links expire after an hour and sign you out everywhere.</li>
             </ol>
             <p>
               New accounts are members. Administrator access is given by whoever runs your ReserveHub; you cannot
@@ -191,7 +191,7 @@ export function DocsPage() {
                 ["You are already on the waitlist for this slot.", "You already have a place in line. Check My waitlist."],
                 ["You already hold this slot.", "The slot is already booked by you."],
                 ["Bookings cannot be cancelled after the slot has started.", "Cancellation closes when the slot begins."],
-                ["Token has expired or is invalid", "The sign-up code is wrong or too old. Request a new one with Resend code."],
+                ["Invalid email or password.", "Check both fields and try again."],
                 ["Cannot reach the server.", "Check your connection and try again."],
               ].map(([message, meaning]) => (
                 <div key={message} className="py-3">

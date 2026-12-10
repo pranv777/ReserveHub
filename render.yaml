@@ -20,11 +20,17 @@ services:
         value: "5"
       - key: JWT_AUDIENCE
         value: authenticated
-      - key: DATABASE_URL            # Supabase pooler connection string (Dashboard > Connect)
+      - key: JWT_ISSUER
+        value: reservehub
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL            # Neon POOLED connection string (host contains "-pooler")
         sync: false
       - key: CORS_ORIGINS            # e.g. https://reservehub.vercel.app (comma separated, no wildcard)
         sync: false
-      - key: SUPABASE_JWKS_URL
+      - key: FRONTEND_URL            # your Vercel origin, used in email links
         sync: false
-      - key: JWT_ISSUER
+      - key: EMAIL_API_KEY
+        sync: false
+      - key: SMTP_FROM               # an address on a domain verified with your mail provider
         sync: false

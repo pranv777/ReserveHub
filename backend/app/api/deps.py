@@ -3,7 +3,6 @@ from typing import Annotated, Any
 
 from fastapi import Depends, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.errors import ForbiddenError, UnauthorizedError
@@ -11,7 +10,7 @@ from app.core.security import verify_access_token
 from app.db.session import get_db
 from app.models.profile import ROLE_ADMIN, Profile
 
-bearer = HTTPBearer(auto_error=False, description="Supabase access token")
+bearer = HTTPBearer(auto_error=False, description="Access token from /auth/login")
 
 DB = Annotated[Session, Depends(get_db)]
 
@@ -29,21 +28,8 @@ def get_current_user(
 
     profile = db.get(Profile, user_id)
     if profile is None:
-        # First request from a new Auth user. Role is NOT taken from claims: always 'member'.
-        meta = claims.get("user_metadata") or {}
-        name = meta.get("display_name") if isinstance(meta, dict) else None
-        db.execute(
-            pg_insert(Profile)
-            .values(
-                id=user_id,
-                email=claims.get("email"),
-                display_name=name[:120] if isinstance(name, str) else None,
-            )
-            .on_conflict_do_nothing(index_elements=["id"])
-        )
-        db.commit()
-        profile = db.get(Profile, user_id)
-    if profile is None or not profile.is_active:
+        raise UnauthorizedError("The access token is invalid.", code="invalid_token")
+    if not profile.is_active:
         raise ForbiddenError("This account is disabled.", code="account_disabled")
     return profile
 

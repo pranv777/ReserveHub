@@ -81,3 +81,18 @@ def test_missing_token_is_401_envelope():
     r = TestClient(create_app()).get("/api/v1/resources")
     assert r.status_code == 401
     assert r.json()["error"]["code"] == "not_authenticated"
+
+
+def test_password_hash_roundtrip():
+    from app.core.security import hash_password, verify_password
+
+    h = hash_password("correct-horse-1")
+    assert h != "correct-horse-1" and verify_password("correct-horse-1", h)
+    assert not verify_password("wrong", h)
+    assert not verify_password("x", "not-a-hash")
+
+
+def test_wrong_issuer_rejected():
+    with pytest.raises(errors.UnauthorizedError) as exc:
+        verify_access_token(make_token(uuid.uuid4(), iss="someone-else"))
+    assert exc.value.code == "invalid_token"

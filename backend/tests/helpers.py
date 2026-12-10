@@ -23,20 +23,47 @@ class User:
 
 
 def make_token(
-    user_id, email=None, *, expires_in=3600, secret=SECRET, aud="authenticated", **extra
+    user_id,
+    email=None,
+    *,
+    expires_in=3600,
+    secret=SECRET,
+    aud="authenticated",
+    iss="reservehub",
+    **extra,
 ):
     now = int(time.time())
-    claims = {"sub": str(user_id), "aud": aud, "iat": now, "exp": now + expires_in, **extra}
+    claims = {
+        "sub": str(user_id),
+        "aud": aud,
+        "iss": iss,
+        "iat": now,
+        "exp": now + expires_in,
+        **extra,
+    }
     if email:
         claims["email"] = email
     return jwt.encode(claims, secret, algorithm="HS256")
 
 
-def create_user(role: str = "member", active: bool = True) -> User:
+def create_user(
+    role: str = "member", active: bool = True, password: str | None = None, verified: bool = True
+) -> User:
+    from app.core.security import hash_password
+
     uid = uuid.uuid4()
     email = f"{uid.hex[:8]}@example.test"
     with get_sessionmaker()() as s:
-        s.add(Profile(id=uid, email=email, role=role, is_active=active))
+        s.add(
+            Profile(
+                id=uid,
+                email=email,
+                role=role,
+                is_active=active,
+                password_hash=hash_password(password) if password else None,
+                email_verified_at=datetime.now(UTC) if verified else None,
+            )
+        )
         s.commit()
     return User(uid, email, role)
 

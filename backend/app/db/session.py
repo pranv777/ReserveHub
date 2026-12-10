@@ -14,10 +14,8 @@ def get_engine() -> Engine:
     return create_engine(
         s.database_url,
         pool_pre_ping=True,
-        # PgBouncer-style poolers (Supabase pooler, transaction mode) cannot
-        # keep server-side prepared statements across transactions; disabling
-        # them is harmless on a direct connection.
-        connect_args={"prepare_threshold": None},
+        pool_recycle=300,
+        connect_args={"prepare_threshold": None},  # safe with Neon's pooled (PgBouncer) endpoint
         pool_size=s.db_pool_size,
         max_overflow=s.db_max_overflow,
     )

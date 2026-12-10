@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api, setTokenProvider } from "./client";
+import { ApiError, api, setTokenProvider, setRefresher } from "./client";
 
 const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
@@ -46,5 +46,18 @@ describe("api client", () => {
     vi.stubGlobal("fetch", fetchMock);
     await api("/slots", { query: { page: 2, location: "", category: undefined, available_only: true } });
     expect((fetchMock.mock.calls[0] as [string])[0]).toMatch(/\/slots\?page=2&available_only=true$/);
+  });
+
+  it("refreshes an expired token once and retries the request", async () => {
+    const refresher = vi.fn().mockResolvedValue(true);
+    setRefresher(refresher);
+    const fetchMock = vi.fn()
+      .mockReturnValueOnce(json(401, { error: { code: "token_expired", message: "expired" } }))
+      .mockReturnValueOnce(json(200, { ok: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(api("/me")).resolves.toEqual({ ok: true });
+    expect(refresher).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    setRefresher(null);
   });
 });

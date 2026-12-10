@@ -34,6 +34,14 @@ const cases: [string, () => unknown, unknown[]][] = [
   ["markNotificationRead", () => ep.markNotificationRead("n1"), ["/notifications/n1/read", { method: "POST" }]],
   ["adminBookings", () => ep.adminBookings({ status: "cancelled" }), ["/admin/bookings", { query: { status: "cancelled" } }]],
   ["auditEvents", () => ep.auditEvents({ event_type: "x" }), ["/admin/audit-events", { query: { event_type: "x" } }]],
+  ["login", () => ep.login("a@b.co", "pw"), ["/auth/login", { method: "POST", body: { email: "a@b.co", password: "pw" } }]],
+  ["register", () => ep.register("a@b.co", "pw", "A"), ["/auth/register", { method: "POST", body: { email: "a@b.co", password: "pw", display_name: "A" } }]],
+  ["refreshTokens", () => ep.refreshTokens("rt"), ["/auth/refresh", { method: "POST", body: { refresh_token: "rt" } }]],
+  ["logout", () => ep.logout("rt"), ["/auth/logout", { method: "POST", body: { refresh_token: "rt" } }]],
+  ["verifyEmail", () => ep.verifyEmail("tok"), ["/auth/verify-email", { method: "POST", body: { token: "tok" } }]],
+  ["resendVerification", () => ep.resendVerification("a@b.co"), ["/auth/resend-verification", { method: "POST", body: { email: "a@b.co" } }]],
+  ["forgotPassword", () => ep.forgotPassword("a@b.co"), ["/auth/forgot-password", { method: "POST", body: { email: "a@b.co" } }]],
+  ["resetPassword", () => ep.resetPassword("tok", "pw"), ["/auth/reset-password", { method: "POST", body: { token: "tok", password: "pw" } }]],
 ];
 
 describe("endpoints", () => {

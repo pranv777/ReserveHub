@@ -7,60 +7,40 @@ double-booking is prevented by row locks plus database constraints, and booking 
 
 ## Stack
 React + TypeScript + Vite, React Router, TanStack Query, React Hook Form + Zod, Tailwind ·
-FastAPI, SQLAlchemy 2, Alembic, PostgreSQL, PyJWT · Supabase (Auth + PostgreSQL) · Pytest/HTTPX, Vitest/RTL, Playwright · Docker, GitHub Actions ·
+FastAPI, SQLAlchemy 2, Alembic, PostgreSQL (Neon in production), PyJWT + argon2 (built-in email/password auth) · Pytest/HTTPX, Vitest/RTL, Playwright · Docker, GitHub Actions
 
 ## Architecture
 ```
-Browser (React) --Supabase JS--> Supabase Auth (identity, JWT)
-   |  Authorization: Bearer <JWT>
-   v
-FastAPI  (verifies JWT, loads role from profiles, enforces ownership)
+Browser (React) --Bearer JWT--> FastAPI (/auth/register, /auth/login issue tokens; verifies JWT,
+   |                                      loads role from profiles, enforces ownership)
    |  SQLAlchemy (one transaction per request, explicit commit)
    v
-PostgreSQL on Supabase (source of truth: constraints, locks, idempotency, audit; RLS blocks direct REST access)
+PostgreSQL (Neon in production): constraints, locks, idempotency, audit
 ```
 Details: `docs/architecture.md`, `docs/database-design.md`, `docs/api-and-errors.md`, `docs/decisions/`.
 
 ## Roles
 `member` (default for every new account) and `admin`. Roles live only in the `profiles` table and are
-never read from token claims or sign-up input. Promote an admin with SQL:
+never read from token claims or request bodies. Promote an admin with SQL:
 `UPDATE profiles SET role='admin' WHERE email='you@example.com';` or `database/sql/seed_admin.sql` (the profile row is created on first API call).
 
-## Run locally (recommended: local Supabase)
-
-`npx supabase start` runs Supabase Auth **and** PostgreSQL in Docker, so you need no cloud account for development.
-Prerequisites: Docker running, Node 22, Python 3.11+.
-
+## Run locally
+Prerequisites: Docker, Node 22, Python 3.11+.
 ```bash
-# 1. Start Supabase (once per machine/project)
-npx supabase init                 # first time only; creates supabase/config.toml
-npx supabase start
-npx supabase status               # shows API URL, DB URL, anon key, JWT secret
+docker compose up -d db                                   # Postgres on :5432
 
-# 2. Backend  (terminal 2)
-cd backend && python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+cd backend && python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-cp .env.example .env              # set SUPABASE_JWT_SECRET from `status` (or the JWKS URL if keys are asymmetric)
-alembic upgrade head              # creates tables + row-level security
-uvicorn app.main:app --reload     # http://localhost:8000/docs  (health: /api/v1/health/ready)
+cp .env.example .env     # set JWT_SECRET (see the comment in the file)
+alembic upgrade head
+uvicorn app.main:app --reload                             # http://localhost:8000/docs
 
-# 3. Frontend (terminal 3)
-cd frontend && cp .env.example .env     # paste the anon key from `status`
-npm install && npm run dev              # http://localhost:5173
+cd frontend && cp .env.example .env && npm install && npm run dev   # http://localhost:5173
 ```
-Sign-up emails (if confirmation is on) are caught by the local inbox URL printed by `status` (usually http://127.0.0.1:54324).
+**Make yourself admin:** register in the app, then
+`psql postgresql://reservehub:reservehub@localhost:5432/reservehub -v email='you@example.com' -f database/sql/seed_admin.sql`.
 
-**Make yourself admin:** sign up, open the app once, then
-`psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -v email='you@example.com' -f database/sql/seed_admin.sql`.
-
-### Run in Docker (optional, to test the images before deploying)
-```bash
-docker compose up --build         # plain Postgres + migrate + api (:8000) + frontend (:5173)
-docker compose down -v            # stop and wipe the dev database
-```
-This still needs Supabase **Auth** values in the root `.env` (use a free cloud project; containers cannot reach a host-local
-Supabase on `127.0.0.1`). `.env` changes need `--build` because the frontend bakes `VITE_*` values in at build time.
-
+Everything in Docker: `docker compose up --build` (needs `JWT_SECRET` in the root `.env`).
 
 ## Tests
 ```bash

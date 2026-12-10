@@ -1,12 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
+import { ApiError, errorMessage } from "../../lib/api/client";
+import { resendVerification } from "../../lib/api/endpoints";
 import { useAuth } from "../../lib/auth/AuthContext";
-
-const OTP_LENGTH = 6; // keep in sync with otp_length in supabase/config.toml
-const RESEND_SECONDS = 60;
 
 const schema = z.object({
   email: z.string().trim().min(1, "Email is required").email("Enter a valid email address"),
@@ -16,72 +15,31 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 
-function VerifyOtpStep({ email, onBack }: { email: string; onBack: () => void }) {
-  const { verifySignupOtp, resendSignupOtp } = useAuth();
-  const [code, setCode] = useState("");
-  const [error, setError] = useState<string | null>(null);
+function CheckEmail({ email, onBack }: { email: string; onBack: () => void }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [cooldown, setCooldown] = useState(RESEND_SECONDS);
-
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [cooldown]);
-
-  const verify = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setNotice(null);
-    if (code.length !== OTP_LENGTH) {
-      setError(`Enter the ${OTP_LENGTH}-digit code.`);
-      return;
-    }
+  const resend = async () => {
     setBusy(true);
     try {
-      await verifySignupOtp(email, code); // success creates a session; the page then redirects
+      await resendVerification(email);
+      setNotice("If that account still needs verification, a new link is on its way.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Verification failed");
+      setNotice(errorMessage(err));
     } finally {
       setBusy(false);
     }
   };
-
-  const resend = async () => {
-    setError(null);
-    setNotice(null);
-    try {
-      await resendSignupOtp(email);
-      setNotice("A new code has been sent.");
-      setCooldown(RESEND_SECONDS);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not resend the code");
-    }
-  };
-
   return (
     <div className="mx-auto mt-16 max-w-sm px-4">
-      <h1 className="text-2xl font-bold">Verify your email</h1>
-      <p className="mt-2 text-sm">We sent a {OTP_LENGTH}-digit code to <strong>{email}</strong>.</p>
-      <form onSubmit={verify} noValidate className="card mt-6 space-y-4">
-        {error && <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-800">{error}</p>}
-        {notice && <p role="status" className="rounded bg-green-50 p-2 text-sm text-green-800">{notice}</p>}
-        <div>
-          <label className="label" htmlFor="otp">Verification code</label>
-          <input id="otp" className="input tracking-widest" inputMode="numeric"
-            autoComplete="one-time-code" maxLength={OTP_LENGTH} value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
-        </div>
-        <button type="submit" className="btn btn-primary w-full" disabled={busy}>
-          {busy ? "Verifying…" : "Verify and continue"}
-        </button>
-      </form>
-      <div className="mt-4 flex justify-between text-sm">
-        <button type="button" className="text-indigo-700 underline" onClick={onBack}>Use a different email</button>
-        <button type="button" className="text-indigo-700 underline disabled:text-gray-400 disabled:no-underline"
-          disabled={cooldown > 0} onClick={() => void resend()}>
-          {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
+      <h1 className="text-2xl font-bold">Check your email</h1>
+      <p className="mt-2 text-sm">
+        We sent a verification link to <strong>{email}</strong>. Open it to finish creating your account.
+      </p>
+      {notice && <p role="status" className="mt-4 rounded bg-green-50 p-2 text-sm text-green-800">{notice}</p>}
+      <div className="mt-6 flex justify-between text-sm">
+        <button type="button" className="text-indigo-700 underline" onClick={onBack}>Back to sign in</button>
+        <button type="button" className="text-indigo-700 underline disabled:text-gray-400" disabled={busy} onClick={() => void resend()}>
+          Resend email
         </button>
       </div>
     </div>
@@ -93,22 +51,30 @@ export function SignInPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [mode, setMode] = useState<"signin" | "signup">(params.get("mode") === "signup" ? "signup" : "signin");
-  const [step, setStep] = useState<"form" | "otp">("form");
-  const [pendingEmail, setPendingEmail] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [unverified, setUnverified] = useState<string | null>(null);
   const {
     register, handleSubmit, setError, formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
   if (session) return <Navigate to="/" replace />;
+  if (sentTo) return <CheckEmail email={sentTo} onBack={() => { setSentTo(null); setMode("signin"); }} />;
 
-  if (step === "otp") {
-    return <VerifyOtpStep email={pendingEmail} onBack={() => setStep("form")} />;
-  }
+  const resendFor = async (email: string) => {
+    try {
+      await resendVerification(email);
+    } catch (err) {
+      setAuthError(errorMessage(err));
+      return;
+    }
+    setSentTo(email);
+  };
 
   const onSubmit = async (values: FormValues) => {
     setAuthError(null);
+    setUnverified(null);
     try {
       if (mode === "signin") {
         await signIn(values.email, values.password);
@@ -118,16 +84,12 @@ export function SignInPage() {
           setError("confirmPassword", { message: "Passwords do not match" });
           return;
         }
-        const { needsConfirmation } = await signUp(values.email, values.password, values.displayName || undefined);
-        if (needsConfirmation) {
-          setPendingEmail(values.email);
-          setStep("otp");
-        } else {
-          navigate("/");
-        }
+        await signUp(values.email, values.password, values.displayName || undefined);
+        setSentTo(values.email);
       }
     } catch (e) {
       setAuthError(e instanceof Error ? e.message : "Authentication failed");
+      if (e instanceof ApiError && e.code === "email_not_verified") setUnverified(values.email);
     }
   };
 
@@ -142,7 +104,16 @@ export function SignInPage() {
     <div className="mx-auto mt-16 max-w-sm px-4">
       <h1 className="text-2xl font-bold">{mode === "signin" ? "Sign in to ReserveHub" : "Create your account"}</h1>
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="card mt-6 space-y-4">
-        {authError && <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-800">{authError}</p>}
+        {authError && (
+          <div role="alert" className="rounded bg-red-50 p-2 text-sm text-red-800">
+            <p>{authError}</p>
+            {unverified && (
+              <button type="button" className="mt-1 underline" onClick={() => void resendFor(unverified)}>
+                Resend verification email
+              </button>
+            )}
+          </div>
+        )}
         {mode === "signup" && (
           <div>
             <label className="label" htmlFor="displayName">Display name (optional)</label>
@@ -165,6 +136,9 @@ export function SignInPage() {
             {toggle}
           </div>
           {errors.password && <p className="field-error">{errors.password.message}</p>}
+          {mode === "signin" && (
+            <p className="mt-2 text-sm"><Link to="/forgot-password" className="text-indigo-700 underline">Forgot password?</Link></p>
+          )}
         </div>
         {mode === "signup" && (
           <div>
@@ -182,7 +156,7 @@ export function SignInPage() {
       <p className="mt-4 text-center text-sm">
         {mode === "signin" ? "New here?" : "Already registered?"}{" "}
         <button type="button" className="font-medium text-indigo-700 underline"
-          onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setAuthError(null); setShowPassword(false); }}>
+          onClick={() => { setMode(mode === "signin" ? "signup" : "signin"); setAuthError(null); setUnverified(null); setShowPassword(false); }}>
           {mode === "signin" ? "Create an account" : "Sign in"}
         </button>
       </p>

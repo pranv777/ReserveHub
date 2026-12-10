@@ -1,4 +1,5 @@
 from app.models.audit import AuditEvent
+from app.models.auth import AuthToken, RateLimitEvent, RefreshToken
 from app.models.booking import Booking
 from app.models.idempotency import IdempotencyRecord
 from app.models.notification import Notification
@@ -16,4 +17,7 @@ __all__ = [
     "Resource",
     "Slot",
     "WaitlistEntry",
+    "AuthToken",
+    "RateLimitEvent",
+    "RefreshToken",
 ]

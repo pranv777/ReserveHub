@@ -43,3 +43,9 @@ export interface AuditEvent {
   id: string; actor_id: string | null; event_type: string; target_type: string;
   target_id: string | null; metadata: Record<string, unknown>; created_at: string;
 }
+
+export interface AuthResponse {
+  access_token: string; token_type: "bearer"; expires_in: number;
+  refresh_token: string; refresh_expires_in: number; user: Me;
+}
+export interface MessageResponse { message: string }
