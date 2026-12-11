@@ -1,0 +1,149 @@
+{
+  "baseline_50vu": {
+    "runs": [
+      {
+        "name": "baseline-50vu-r1",
+        "requests_per_second": 160.64002974972817,
+        "requests": 9734,
+        "p50_ms": 203.53375,
+        "p95_ms": 304.191645,
+        "p99_ms": 350.612323,
+        "failed_requests_fraction": 0,
+        "successful_checks_fraction": 1
+      },
+      {
+        "name": "baseline-50vu-r2",
+        "requests_per_second": 148.89886772025486,
+        "requests": 8998,
+        "p50_ms": 227.92374999999998,
+        "p95_ms": 336.116845,
+        "p99_ms": 407.1815210000006,
+        "failed_requests_fraction": 0,
+        "successful_checks_fraction": 1
+      },
+      {
+        "name": "baseline-50vu-r3",
+        "requests_per_second": 133.5898229325324,
+        "requests": 8094,
+        "p50_ms": 263.33985,
+        "p95_ms": 394.21827,
+        "p99_ms": 489.7310189999996,
+        "failed_requests_fraction": 0,
+        "successful_checks_fraction": 1
+      }
+    ],
+    "median_requests_per_second": 148.89886772025486,
+    "median_run_p95_ms": 336.116845,
+    "throughput_range": [
+      133.5898229325324,
+      160.64002974972817
+    ],
+    "p95_range_ms": [
+      304.191645,
+      394.21827
+    ],
+    "total_requests": 26826
+  },
+  "optimized_50vu": {
+    "runs": [
+      {
+        "name": "optimized-50vu-r1",
+        "requests_per_second": 334.25248176413015,
+        "requests": 20150,
+        "p50_ms": 44.4872,
+        "p95_ms": 101.74835,
+        "p99_ms": 134.20065499999993,
+        "failed_requests_fraction": 0,
+        "successful_checks_fraction": 1
+      },
+      {
+        "name": "optimized-50vu-r2",
+        "requests_per_second": 228.20227651094,
+        "requests": 13782,
+        "p50_ms": 122.75195,
+        "p95_ms": 257.073955,
+        "p99_ms": 377.9805710000001,
+        "failed_requests_fraction": 0,
+        "successful_checks_fraction": 1
+      },
+      {
+        "name": "optimized-50vu-r3",
+        "requests_per_second": 272.0985244479098,
+        "requests": 16408,
+        "p50_ms": 75.9616,
+        "p95_ms": 172.03061999999994,
+        "p99_ms": 225.26111100000008,
+        "failed_requests_fraction": 0,
+        "successful_checks_fraction": 1
+      }
+    ],
+    "median_requests_per_second": 272.0985244479098,
+    "median_run_p95_ms": 172.03061999999994,
+    "throughput_range": [
+      228.20227651094,
+      334.25248176413015
+    ],
+    "p95_range_ms": [
+      101.74835,
+      257.073955
+    ],
+    "total_requests": 50340
+  },
+  "optimized_20vu": {
+    "name": "optimized-20vu",
+    "requests_per_second": 170.42622441860337,
+    "requests": 10268,
+    "p50_ms": 13.39055,
+    "p95_ms": 37.32808999999999,
+    "p99_ms": 60.99703899999998,
+    "failed_requests_fraction": 0,
+    "successful_checks_fraction": 1
+  },
+  "throughput_increase_percent": 82.74049266722261,
+  "p95_reduction_percent": 48.818209334316485,
+  "method": {
+    "duration_seconds": 60,
+    "warmup_seconds": 10,
+    "warmup_virtual_users": 5,
+    "member_tokens": 50,
+    "think_time_seconds": 0.2,
+    "requests_per_iteration": 2,
+    "baseline": "Committed pre-optimization backend, one worker, pool 20 plus 30 overflow, numbered availability plus booking-history reads.",
+    "optimized": "Current backend snapshot, four workers, pool 5 plus 7 overflow per worker, cursor availability plus booking-history reads.",
+    "p95_aggregation": "Median of the three per-run p95 values, not a pooled request percentile.",
+    "execution": "No application-level timing instrumentation. Docker resource sampling applied equally to all runs.",
+    "attribution": "Combined effect of worker configuration and query/pagination changes. Individual contributions are not isolated.",
+    "scope": "Local read workload. The optimized availability response omits exact totals.",
+    "dataset_before_load": {
+      "resources": 53,
+      "slots": 5033,
+      "bookings": 1022,
+      "profiles": 1256
+    },
+    "docker_cpus": 12,
+    "docker_memory_bytes": 8144474112
+  },
+  "validation": {
+    "backend_tests_passed": 100,
+    "backend_deprecation_warnings": 4,
+    "targeted_frontend_tests_passed": 40,
+    "frontend_typecheck": "passed",
+    "same_slot_race_rounds_passed": 10,
+    "attempts_per_round": 40,
+    "confirmed_bookings_per_round": 1,
+    "idempotent_parallel_requests": 40,
+    "idempotent_bookings_created": 1,
+    "different_payload_same_key_status": 409
+  },
+  "evaluation_repairs": [
+    "Registered GET /slots/feed before GET /slots/{slot_id}, with a stable-pagination regression test.",
+    "Added SLOT_PATH selection to scripts/loadtest.js so the optimized cursor endpoint is actually exercised."
+  ],
+  "recommended_resume_metrics": {
+    "median_read_throughput_requests_per_second": 272,
+    "median_run_p95_ms": 172,
+    "throughput_increase_percent": 83,
+    "p95_reduction_percent": 49,
+    "conditions": "50 virtual users, three 60-second local runs per version, four optimized workers, identical seeded database and runtime image."
+  }
+}

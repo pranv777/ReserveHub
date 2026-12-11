@@ -1,7 +1,7 @@
 import { api } from "./client";
 import type {
   AdminBooking, AppNotification, AuditEvent, Booking, Me, Page, Resource, ResourceInput, Slot,
-  SlotQuery, WaitlistEntry, AuthResponse, MessageResponse,
+  SlotQuery, WaitlistEntry, AuthResponse, MessageResponse, CursorPage, CursorSlotQuery,
 } from "./types";
 
 export const getMe = () => api<Me>("/me");
@@ -60,3 +60,8 @@ export const forgotPassword = (email: string) =>
   api<MessageResponse>("/auth/forgot-password", { method: "POST", body: { email } });
 export const resetPassword = (token: string, password: string) =>
   api<MessageResponse>("/auth/reset-password", { method: "POST", body: { token, password } });
+
+export const listSlotsCursor = (query: CursorSlotQuery) =>
+  api<CursorPage<Slot>>("/slots/feed", {
+    query: { ...query },
+  });

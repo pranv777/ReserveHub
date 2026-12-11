@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -149,8 +149,12 @@ def list_my_bookings(db: Session, user: Profile, page: int, page_size: int, when
         if when == "past":
             stmt = stmt.where((Booking.status != BOOKING_CONFIRMED) | (Slot.start_at <= now))
         stmt = stmt.order_by(Booking.created_at.desc(), Booking.id.desc())
-    rows, total = paginate(db, stmt, page, page_size)
-    return [booking_out(*r) for r in rows], total
+    count_stmt = None
+    if when == "all":
+        count_stmt = select(func.count()).select_from(Booking).where(Booking.user_id == user.id)
+
+    rows, total = paginate(db, stmt, page, page_size, count_stmt=count_stmt)
+    return [booking_out(*row) for row in rows], total
 
 
 def promote_next(db: Session, slot: Slot, now: datetime) -> Booking | None:

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query
 from pydantic import AwareDatetime
 
 from app.api.deps import COMMON_ERRORS, DB, AdminUser, CurrentUser, PageParam, PageSizeParam
-from app.schemas.common import Page
+from app.schemas.common import CursorPage, Page
 from app.schemas.slots import SlotCreate, SlotOut, SlotUpdate
 from app.services import slots as svc
 
@@ -40,6 +40,39 @@ def list_slots(
         include_inactive=include_inactive,
     )
     return Page[SlotOut](items=items, total=total, page=page, page_size=page_size)
+
+
+@router.get(
+    "/slots/feed",
+    response_model=CursorPage[SlotOut],
+    summary="Search slots using cursor pagination",
+)
+def slot_feed(
+    db: DB,
+    user: CurrentUser,
+    page_size: PageSizeParam = 20,
+    cursor: str | None = Query(None, min_length=1, max_length=256),
+    resource_id: uuid.UUID | None = None,
+    start_from: AwareDatetime | None = None,
+    start_to: AwareDatetime | None = None,
+    location: str | None = Query(None, max_length=120),
+    category: str | None = Query(None, max_length=60),
+    available_only: bool = False,
+    include_inactive: bool = False,
+):
+    return svc.list_slots_cursor(
+        db,
+        user,
+        page_size,
+        cursor,
+        resource_id=resource_id,
+        start_from=start_from,
+        start_to=start_to,
+        location=location,
+        category=category,
+        available_only=available_only,
+        include_inactive=include_inactive,
+    )
 
 
 @router.get("/slots/{slot_id}", response_model=SlotOut, summary="Get a slot with live availability")

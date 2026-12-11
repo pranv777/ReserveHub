@@ -1,0 +1,569 @@
+[
+    {
+        "Timestamp":  "2026-12-11T12:56:47.8821822+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "326.66%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.20%",
+                               "MemUsage":  "326.4MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "9.3MB / 8.23MB",
+                               "PIDs":  "75"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "132.90%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.38%",
+                               "MemUsage":  "107MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "177MB / 716MB",
+                               "PIDs":  "29"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:56:51.0264727+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "380.40%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.22%",
+                               "MemUsage":  "327.5MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "17.3MB / 15.3MB",
+                               "PIDs":  "75"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "131.46%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.62%",
+                               "MemUsage":  "125.7MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "179MB / 728MB",
+                               "PIDs":  "38"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:56:54.1530595+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "450.79%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.23%",
+                               "MemUsage":  "328.6MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "31.9MB / 28.2MB",
+                               "PIDs":  "75"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "118.03%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.51%",
+                               "MemUsage":  "117MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "180MB / 735MB",
+                               "PIDs":  "33"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:56:57.1762880+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "460.63%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.19%",
+                               "MemUsage":  "325.3MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "42.5MB / 37.6MB",
+                               "PIDs":  "66"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "120.90%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.69%",
+                               "MemUsage":  "131.1MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "183MB / 748MB",
+                               "PIDs":  "38"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:00.3317924+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "445.84%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.19%",
+                               "MemUsage":  "325.4MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "50.1MB / 44.3MB",
+                               "PIDs":  "57"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "124.38%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.47%",
+                               "MemUsage":  "114.4MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "185MB / 759MB",
+                               "PIDs":  "32"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:03.4805820+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "460.33%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.19%",
+                               "MemUsage":  "325.8MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "64.2MB / 56.8MB",
+                               "PIDs":  "58"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "132.90%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.48%",
+                               "MemUsage":  "114.6MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "186MB / 765MB",
+                               "PIDs":  "33"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:06.4991403+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "431.23%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.20%",
+                               "MemUsage":  "326.1MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "73.8MB / 65.2MB",
+                               "PIDs":  "63"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "131.20%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.52%",
+                               "MemUsage":  "118.1MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "189MB / 778MB",
+                               "PIDs":  "35"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:09.6391003+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "454.49%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.20%",
+                               "MemUsage":  "326.3MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "84.5MB / 74.7MB",
+                               "PIDs":  "63"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "132.00%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.49%",
+                               "MemUsage":  "115.6MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "190MB / 785MB",
+                               "PIDs":  "32"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:12.7841665+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "455.27%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.20%",
+                               "MemUsage":  "326.5MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "95.4MB / 84.4MB",
+                               "PIDs":  "62"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "135.17%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.59%",
+                               "MemUsage":  "123.3MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "192MB / 795MB",
+                               "PIDs":  "36"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:15.9480057+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "448.91%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.23%",
+                               "MemUsage":  "328.8MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "106MB / 93.7MB",
+                               "PIDs":  "60"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "127.94%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.41%",
+                               "MemUsage":  "109.1MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "194MB / 805MB",
+                               "PIDs":  "31"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:19.0928499+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "475.17%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.21%",
+                               "MemUsage":  "326.7MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "113MB / 99.7MB",
+                               "PIDs":  "59"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "119.50%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.56%",
+                               "MemUsage":  "121.5MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "197MB / 818MB",
+                               "PIDs":  "35"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:22.2565185+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "472.11%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.21%",
+                               "MemUsage":  "327.1MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "123MB / 109MB",
+                               "PIDs":  "61"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "130.40%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.76%",
+                               "MemUsage":  "136.6MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "199MB / 828MB",
+                               "PIDs":  "40"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:24.4076866+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "444.80%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.22%",
+                               "MemUsage":  "327.5MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "133MB / 118MB",
+                               "PIDs":  "61"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "126.58%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.72%",
+                               "MemUsage":  "134MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "200MB / 835MB",
+                               "PIDs":  "40"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:27.4356042+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "462.07%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.22%",
+                               "MemUsage":  "327.5MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "143MB / 126MB",
+                               "PIDs":  "63"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "140.66%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.58%",
+                               "MemUsage":  "123.1MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "202MB / 844MB",
+                               "PIDs":  "37"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:30.5858751+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "464.77%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.22%",
+                               "MemUsage":  "327.7MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "153MB / 135MB",
+                               "PIDs":  "63"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "137.77%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.52%",
+                               "MemUsage":  "118MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "203MB / 850MB",
+                               "PIDs":  "33"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:33.7416511+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "551.21%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.40%",
+                               "MemUsage":  "341.6MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "160MB / 141MB",
+                               "PIDs":  "64"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "145.52%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.80%",
+                               "MemUsage":  "140MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "206MB / 862MB",
+                               "PIDs":  "42"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:36.7658306+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "466.41%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.22%",
+                               "MemUsage":  "328MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "170MB / 150MB",
+                               "PIDs":  "65"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "138.15%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.83%",
+                               "MemUsage":  "142MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "207MB / 870MB",
+                               "PIDs":  "42"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:39.9600988+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "476.10%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.22%",
+                               "MemUsage":  "328.1MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "176MB / 156MB",
+                               "PIDs":  "65"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "127.54%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.66%",
+                               "MemUsage":  "128.8MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "209MB / 878MB",
+                               "PIDs":  "37"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:43.1661439+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "473.47%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.22%",
+                               "MemUsage":  "328.1MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "185MB / 163MB",
+                               "PIDs":  "65"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "134.83%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.73%",
+                               "MemUsage":  "134.7MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "210MB / 886MB",
+                               "PIDs":  "40"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:46.1903558+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "468.16%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.23%",
+                               "MemUsage":  "328.3MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "196MB / 174MB",
+                               "PIDs":  "62"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "138.08%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.68%",
+                               "MemUsage":  "130.5MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "212MB / 895MB",
+                               "PIDs":  "38"
+                           }
+                       ]
+    },
+    {
+        "Timestamp":  "2026-12-11T12:57:49.2741462+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "24.75%",
+                               "Container":  "reservehub-post-optimized-50vu-r3",
+                               "ID":  "aa617cf03ff4",
+                               "MemPerc":  "4.24%",
+                               "MemUsage":  "329MiB / 7.585GiB",
+                               "Name":  "reservehub-post-optimized-50vu-r3",
+                               "NetIO":  "199MB / 176MB",
+                               "PIDs":  "62"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "0.00%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.25%",
+                               "MemUsage":  "97.26MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "213MB / 897MB",
+                               "PIDs":  "26"
+                           }
+                       ]
+    }
+]

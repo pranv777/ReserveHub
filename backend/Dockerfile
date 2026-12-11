@@ -13,4 +13,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --retries=5 \
   CMD python -c "import os,urllib.request as u; u.urlopen('http://127.0.0.1:%s/api/v1/health/live' % os.environ.get('PORT','8000'))" || exit 1
 # Migrations are an explicit step (compose `migrate` service / scripts/migrate_sql.sh / alembic upgrade head), not run at boot.
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --workers ${WEB_CONCURRENCY:-1} --proxy-headers --forwarded-allow-ips='*'"]

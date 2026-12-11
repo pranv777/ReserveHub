@@ -1,0 +1,94 @@
+{
+  "same_slot_race": [
+    {
+      "round": 0,
+      "codes": {
+        "401": 40
+      },
+      "active_bookings": 0,
+      "invariant_held": false
+    },
+    {
+      "round": 1,
+      "codes": {
+        "401": 40
+      },
+      "active_bookings": 0,
+      "invariant_held": false
+    },
+    {
+      "round": 2,
+      "codes": {
+        "401": 40
+      },
+      "active_bookings": 0,
+      "invariant_held": false
+    },
+    {
+      "round": 3,
+      "codes": {
+        "401": 40
+      },
+      "active_bookings": 0,
+      "invariant_held": false
+    },
+    {
+      "round": 4,
+      "codes": {
+        "401": 40
+      },
+      "active_bookings": 0,
+      "invariant_held": false
+    },
+    {
+      "round": 5,
+      "codes": {
+        "401": 40
+      },
+      "active_bookings": 0,
+      "invariant_held": false
+    },
+    {
+      "round": 6,
+      "codes": {
+        "401": 40
+      },
+      "active_bookings": 0,
+      "invariant_held": false
+    },
+    {
+      "round": 7,
+      "codes": {
+        "401": 40
+      },
+      "active_bookings": 0,
+      "invariant_held": false
+    },
+    {
+      "round": 8,
+      "codes": {
+        "401": 40
+      },
+      "active_bookings": 0,
+      "invariant_held": false
+    },
+    {
+      "round": 9,
+      "codes": {
+        "401": 40
+      },
+      "active_bookings": 0,
+      "invariant_held": false
+    }
+  ],
+  "idempotent_race": {
+    "attempts": 40,
+    "status_codes": {
+      "401": 40
+    },
+    "distinct_booking_ids": 1,
+    "bookings_in_db": 0,
+    "invariant_held": false
+  },
+  "key_reuse_different_payload_status": 401
+}

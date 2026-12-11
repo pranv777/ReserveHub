@@ -1,11 +1,12 @@
+import base64
 import uuid
 from datetime import datetime
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.errors import ConflictError, NotFoundError
+from app.core.errors import BadRequestError, ConflictError, NotFoundError
 from app.core.time import utcnow
 from app.models.booking import BOOKING_CONFIRMED, Booking
 from app.models.profile import Profile
@@ -15,7 +16,6 @@ from app.models.waitlist import WL_WAITING, WaitlistEntry
 from app.schemas.slots import SlotCreate, SlotOut, SlotUpdate
 from app.services import policy
 from app.services.audit import record_audit
-from app.services.pagination import paginate
 
 EXCLUSION_VIOLATION = "23P01"
 
@@ -73,6 +73,45 @@ def _to_out(row, now: datetime) -> SlotOut:
     )
 
 
+def _slot_ids(
+    user: Profile,
+    now: datetime,
+    *,
+    resource_id: uuid.UUID | None,
+    start_from: datetime | None,
+    start_to: datetime | None,
+    location: str | None,
+    category: str | None,
+    available_only: bool,
+    include_inactive: bool,
+):
+    stmt = (
+        select(Slot.id)
+        .join(Resource, Resource.id == Slot.resource_id)
+        .where(Slot.start_at >= max(start_from, now) if start_from else Slot.start_at >= now)
+    )
+
+    if not (include_inactive and policy.is_admin(user.role)):
+        stmt = stmt.where(Resource.is_active.is_(True))
+    if resource_id:
+        stmt = stmt.where(Slot.resource_id == resource_id)
+    if start_to:
+        stmt = stmt.where(Slot.start_at < start_to)
+    if location:
+        stmt = stmt.where(Resource.location == location)
+    if category:
+        stmt = stmt.where(Resource.category == category)
+    if available_only:
+        stmt = stmt.where(
+            ~exists().where(
+                Booking.slot_id == Slot.id,
+                Booking.status == BOOKING_CONFIRMED,
+            )
+        )
+
+    return stmt
+
+
 def list_slots(
     db: Session,
     user: Profile,
@@ -88,26 +127,105 @@ def list_slots(
     include_inactive: bool,
 ):
     now = utcnow()
-    stmt = _projection(user.id).where(
-        Slot.start_at >= max(start_from, now) if start_from else Slot.start_at >= now
+    candidates = _slot_ids(
+        user,
+        now,
+        resource_id=resource_id,
+        start_from=start_from,
+        start_to=start_to,
+        location=location,
+        category=category,
+        available_only=available_only,
+        include_inactive=include_inactive,
     )
-    if not (include_inactive and policy.is_admin(user.role)):
-        stmt = stmt.where(Resource.is_active.is_(True))
-    if resource_id:
-        stmt = stmt.where(Slot.resource_id == resource_id)
-    if start_to:
-        stmt = stmt.where(Slot.start_at < start_to)
-    if location:
-        stmt = stmt.where(Resource.location == location)
-    if category:
-        stmt = stmt.where(Resource.category == category)
-    if available_only:
-        stmt = stmt.where(
-            ~exists().where(Booking.slot_id == Slot.id, Booking.status == BOOKING_CONFIRMED)
-        )
-    stmt = stmt.order_by(Slot.start_at, Slot.id)
-    rows, total = paginate(db, stmt, page, page_size)
-    return [_to_out(r, now) for r in rows], total
+
+    total = db.execute(select(func.count()).select_from(candidates.subquery())).scalar_one()
+
+    page_ids = (
+        candidates.order_by(Slot.start_at, Slot.id)
+        .limit(page_size)
+        .offset((page - 1) * page_size)
+        .subquery()
+    )
+    stmt = (
+        _projection(user.id)
+        .join(page_ids, Slot.id == page_ids.c.id)
+        .order_by(Slot.start_at, Slot.id)
+    )
+
+    rows = db.execute(stmt).all()
+    return [_to_out(row, now) for row in rows], total
+
+
+def list_slots_cursor(
+    db: Session,
+    user: Profile,
+    page_size: int,
+    cursor: str | None,
+    *,
+    resource_id: uuid.UUID | None,
+    start_from: datetime | None,
+    start_to: datetime | None,
+    location: str | None,
+    category: str | None,
+    available_only: bool,
+    include_inactive: bool,
+):
+    now = utcnow()
+    candidates = _slot_ids(
+        user,
+        now,
+        resource_id=resource_id,
+        start_from=start_from,
+        start_to=start_to,
+        location=location,
+        category=category,
+        available_only=available_only,
+        include_inactive=include_inactive,
+    )
+
+    if cursor is not None:
+        try:
+            decoded = base64.b64decode(
+                cursor,
+                altchars=b"-_",
+                validate=True,
+            ).decode("utf-8")
+            start_text, id_text = decoded.split("|")
+            after_start = datetime.fromisoformat(start_text)
+            after_id = uuid.UUID(id_text)
+
+            if after_start.tzinfo is None or after_start.utcoffset() is None:
+                raise ValueError("Cursor time must include a timezone.")
+        except ValueError as exc:
+            raise BadRequestError(
+                "Invalid pagination cursor.",
+                code="invalid_cursor",
+            ) from exc
+
+        candidates = candidates.where(tuple_(Slot.start_at, Slot.id) > (after_start, after_id))
+
+    page_ids = candidates.order_by(Slot.start_at, Slot.id).limit(page_size + 1).subquery()
+    stmt = (
+        _projection(user.id)
+        .join(page_ids, Slot.id == page_ids.c.id)
+        .order_by(Slot.start_at, Slot.id)
+    )
+
+    rows = db.execute(stmt).all()
+    visible_rows = rows[:page_size]
+    next_cursor = None
+
+    if len(rows) > page_size:
+        last_slot = visible_rows[-1][0]
+        value = f"{last_slot.start_at.isoformat()}|{last_slot.id}"
+        next_cursor = base64.urlsafe_b64encode(value.encode("utf-8")).decode("ascii")
+
+    return {
+        "items": [_to_out(row, now) for row in visible_rows],
+        "next_cursor": next_cursor,
+        "page_size": page_size,
+    }
 
 
 def get_slot_out(db: Session, user: Profile, slot_id: uuid.UUID) -> SlotOut:

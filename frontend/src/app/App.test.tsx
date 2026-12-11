@@ -18,6 +18,7 @@ vi.mock("../lib/auth/AuthContext", () => ({
 vi.mock("../lib/api/endpoints", () => ({
   listSlots: () => Promise.resolve({ items: [], total: 0, page: 1, page_size: 10 }),
   myNotifications: () => Promise.resolve({ items: [], total: 0, page: 1, page_size: 1 }),
+  listSlotsCursor: () => Promise.resolve({ items: [], next_cursor: null, page_size: 10 }),
 }));
 
 function renderApp(route: string) {
