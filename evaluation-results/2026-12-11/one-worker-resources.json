@@ -1,0 +1,332 @@
+[
+    {
+        "Timestamp":  "2026-12-11T06:58:40.7360167+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "130.99%",
+                               "Container":  "reservehub-investigation-one-worker",
+                               "ID":  "1319f6bf5d44",
+                               "MemPerc":  "1.22%",
+                               "MemUsage":  "94.6MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-one-worker",
+                               "NetIO":  "2.55MB / 2.48MB",
+                               "PIDs":  "61"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "73.86%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.75%",
+                               "MemUsage":  "135.6MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "908kB / 3.16MB",
+                               "PIDs":  "47"
+                           }
+                       ],
+        "Database":  {
+                         "connections":  46,
+                         "active":  0,
+                         "lock_waits":  0,
+                         "client_waits":  46
+                     }
+    },
+    {
+        "Timestamp":  "2026-12-11T06:58:44.2960085+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "127.66%",
+                               "Container":  "reservehub-investigation-one-worker",
+                               "ID":  "1319f6bf5d44",
+                               "MemPerc":  "1.25%",
+                               "MemUsage":  "96.88MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-one-worker",
+                               "NetIO":  "5.53MB / 5.33MB",
+                               "PIDs":  "64"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "40.96%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "2.04%",
+                               "MemUsage":  "158.6MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "1.58MB / 5.17MB",
+                               "PIDs":  "51"
+                           }
+                       ],
+        "Database":  {
+                         "connections":  47,
+                         "active":  0,
+                         "lock_waits":  0,
+                         "client_waits":  47
+                     }
+    },
+    {
+        "Timestamp":  "2026-12-11T06:58:47.8821308+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "128.52%",
+                               "Container":  "reservehub-investigation-one-worker",
+                               "ID":  "1319f6bf5d44",
+                               "MemPerc":  "1.25%",
+                               "MemUsage":  "96.75MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-one-worker",
+                               "NetIO":  "7.24MB / 7.24MB",
+                               "PIDs":  "64"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "37.86%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "2.13%",
+                               "MemUsage":  "165.7MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "2.64MB / 8.43MB",
+                               "PIDs":  "53"
+                           }
+                       ],
+        "Database":  {
+                         "connections":  43,
+                         "active":  0,
+                         "lock_waits":  0,
+                         "client_waits":  43
+                     }
+    },
+    {
+        "Timestamp":  "2026-12-11T06:58:51.4056142+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "124.76%",
+                               "Container":  "reservehub-investigation-one-worker",
+                               "ID":  "1319f6bf5d44",
+                               "MemPerc":  "1.25%",
+                               "MemUsage":  "97.14MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-one-worker",
+                               "NetIO":  "10.9MB / 10.9MB",
+                               "PIDs":  "64"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "39.42%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "2.10%",
+                               "MemUsage":  "163MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "3.29MB / 10.3MB",
+                               "PIDs":  "52"
+                           }
+                       ],
+        "Database":  {
+                         "connections":  46,
+                         "active":  0,
+                         "lock_waits":  0,
+                         "client_waits":  46
+                     }
+    },
+    {
+        "Timestamp":  "2026-12-11T06:58:53.8744145+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "123.01%",
+                               "Container":  "reservehub-investigation-one-worker",
+                               "ID":  "1319f6bf5d44",
+                               "MemPerc":  "1.25%",
+                               "MemUsage":  "97.25MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-one-worker",
+                               "NetIO":  "13MB / 13.1MB",
+                               "PIDs":  "63"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "42.33%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "2.06%",
+                               "MemUsage":  "160.4MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "4.2MB / 13.2MB",
+                               "PIDs":  "51"
+                           }
+                       ],
+        "Database":  {
+                         "connections":  43,
+                         "active":  0,
+                         "lock_waits":  0,
+                         "client_waits":  43
+                     }
+    },
+    {
+        "Timestamp":  "2026-12-11T06:58:57.5498770+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "124.14%",
+                               "Container":  "reservehub-investigation-one-worker",
+                               "ID":  "1319f6bf5d44",
+                               "MemPerc":  "1.26%",
+                               "MemUsage":  "97.93MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-one-worker",
+                               "NetIO":  "14.9MB / 15MB",
+                               "PIDs":  "63"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "39.29%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "1.99%",
+                               "MemUsage":  "154.7MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "5.06MB / 15.8MB",
+                               "PIDs":  "49"
+                           }
+                       ],
+        "Database":  {
+                         "connections":  44,
+                         "active":  1,
+                         "lock_waits":  0,
+                         "client_waits":  43
+                     }
+    },
+    {
+        "Timestamp":  "2026-12-11T06:59:00.0121694+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "124.79%",
+                               "Container":  "reservehub-investigation-one-worker",
+                               "ID":  "1319f6bf5d44",
+                               "MemPerc":  "1.27%",
+                               "MemUsage":  "98.33MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-one-worker",
+                               "NetIO":  "17.7MB / 17.8MB",
+                               "PIDs":  "63"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "37.15%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "2.09%",
+                               "MemUsage":  "162.3MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "5.68MB / 17.6MB",
+                               "PIDs":  "52"
+                           }
+                       ],
+        "Database":  {
+                         "connections":  47,
+                         "active":  1,
+                         "lock_waits":  0,
+                         "client_waits":  46
+                     }
+    },
+    {
+        "Timestamp":  "2026-12-11T06:59:03.4440906+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "131.27%",
+                               "Container":  "reservehub-investigation-one-worker",
+                               "ID":  "1319f6bf5d44",
+                               "MemPerc":  "1.24%",
+                               "MemUsage":  "96.4MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-one-worker",
+                               "NetIO":  "20.3MB / 20.4MB",
+                               "PIDs":  "59"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "38.21%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "2.10%",
+                               "MemUsage":  "163.2MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "6.25MB / 19.4MB",
+                               "PIDs":  "52"
+                           }
+                       ],
+        "Database":  {
+                         "connections":  45,
+                         "active":  1,
+                         "lock_waits":  0,
+                         "client_waits":  44
+                     }
+    },
+    {
+        "Timestamp":  "2026-12-11T06:59:06.8652457+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "132.31%",
+                               "Container":  "reservehub-investigation-one-worker",
+                               "ID":  "1319f6bf5d44",
+                               "MemPerc":  "1.24%",
+                               "MemUsage":  "96.5MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-one-worker",
+                               "NetIO":  "22MB / 22.2MB",
+                               "PIDs":  "60"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "41.86%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "2.21%",
+                               "MemUsage":  "171.8MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "7.3MB / 22.5MB",
+                               "PIDs":  "56"
+                           }
+                       ],
+        "Database":  {
+                         "connections":  50,
+                         "active":  1,
+                         "lock_waits":  0,
+                         "client_waits":  49
+                     }
+    },
+    {
+        "Timestamp":  "2026-12-11T06:59:10.3292775+00:00",
+        "Containers":  [
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "109.80%",
+                               "Container":  "reservehub-investigation-one-worker",
+                               "ID":  "1319f6bf5d44",
+                               "MemPerc":  "1.24%",
+                               "MemUsage":  "96.33MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-one-worker",
+                               "NetIO":  "25.4MB / 25.8MB",
+                               "PIDs":  "63"
+                           },
+                           {
+                               "BlockIO":  "0B / 0B",
+                               "CPUPerc":  "32.44%",
+                               "Container":  "reservehub-investigation-db",
+                               "ID":  "c53366b2ee68",
+                               "MemPerc":  "2.19%",
+                               "MemUsage":  "170.1MiB / 7.585GiB",
+                               "Name":  "reservehub-investigation-db",
+                               "NetIO":  "7.9MB / 24.3MB",
+                               "PIDs":  "55"
+                           }
+                       ],
+        "Database":  {
+                         "connections":  20,
+                         "active":  0,
+                         "lock_waits":  0,
+                         "client_waits":  20
+                     }
+    }
+]

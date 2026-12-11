@@ -1,0 +1,104 @@
+{
+  "same_slot_race": [
+    {
+      "round": 0,
+      "codes": {
+        "409": 39,
+        "201": 1
+      },
+      "active_bookings": 1,
+      "invariant_held": true
+    },
+    {
+      "round": 1,
+      "codes": {
+        "409": 39,
+        "201": 1
+      },
+      "active_bookings": 1,
+      "invariant_held": true
+    },
+    {
+      "round": 2,
+      "codes": {
+        "409": 39,
+        "201": 1
+      },
+      "active_bookings": 1,
+      "invariant_held": true
+    },
+    {
+      "round": 3,
+      "codes": {
+        "409": 39,
+        "201": 1
+      },
+      "active_bookings": 1,
+      "invariant_held": true
+    },
+    {
+      "round": 4,
+      "codes": {
+        "409": 39,
+        "201": 1
+      },
+      "active_bookings": 1,
+      "invariant_held": true
+    },
+    {
+      "round": 5,
+      "codes": {
+        "409": 39,
+        "201": 1
+      },
+      "active_bookings": 1,
+      "invariant_held": true
+    },
+    {
+      "round": 6,
+      "codes": {
+        "409": 39,
+        "201": 1
+      },
+      "active_bookings": 1,
+      "invariant_held": true
+    },
+    {
+      "round": 7,
+      "codes": {
+        "409": 39,
+        "201": 1
+      },
+      "active_bookings": 1,
+      "invariant_held": true
+    },
+    {
+      "round": 8,
+      "codes": {
+        "409": 39,
+        "201": 1
+      },
+      "active_bookings": 1,
+      "invariant_held": true
+    },
+    {
+      "round": 9,
+      "codes": {
+        "409": 39,
+        "201": 1
+      },
+      "active_bookings": 1,
+      "invariant_held": true
+    }
+  ],
+  "idempotent_race": {
+    "attempts": 40,
+    "status_codes": {
+      "201": 40
+    },
+    "distinct_booking_ids": 1,
+    "bookings_in_db": 1,
+    "invariant_held": true
+  },
+  "key_reuse_different_payload_status": 409
+}

@@ -1,0 +1,702 @@
+diff --git a/backend/Dockerfile b/backend/Dockerfile
+index 47f5147..01ab583 100644
+--- a/backend/Dockerfile
++++ b/backend/Dockerfile
+@@ -13,4 +13,4 @@ EXPOSE 8000
+ HEALTHCHECK --interval=15s --timeout=3s --retries=5 \
+   CMD python -c "import os,urllib.request as u; u.urlopen('http://127.0.0.1:%s/api/v1/health/live' % os.environ.get('PORT','8000'))" || exit 1
+ # Migrations are an explicit step (compose `migrate` service / scripts/migrate_sql.sh / alembic upgrade head), not run at boot.
+-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]
++CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --workers ${WEB_CONCURRENCY:-1} --proxy-headers --forwarded-allow-ips='*'"]
+diff --git a/backend/app/api/v1/slots.py b/backend/app/api/v1/slots.py
+index 00f7902..3d1b366 100644
+--- a/backend/app/api/v1/slots.py
++++ b/backend/app/api/v1/slots.py
+@@ -5,7 +5,7 @@ from fastapi import APIRouter, Query
+ from pydantic import AwareDatetime
+ 
+ from app.api.deps import COMMON_ERRORS, DB, AdminUser, CurrentUser, PageParam, PageSizeParam
+-from app.schemas.common import Page
++from app.schemas.common import CursorPage, Page
+ from app.schemas.slots import SlotCreate, SlotOut, SlotUpdate
+ from app.services import slots as svc
+ 
+@@ -42,6 +42,39 @@ def list_slots(
+     return Page[SlotOut](items=items, total=total, page=page, page_size=page_size)
+ 
+ 
++@router.get(
++    "/slots/feed",
++    response_model=CursorPage[SlotOut],
++    summary="Search slots using cursor pagination",
++)
++def slot_feed(
++    db: DB,
++    user: CurrentUser,
++    page_size: PageSizeParam = 20,
++    cursor: str | None = Query(None, min_length=1, max_length=256),
++    resource_id: uuid.UUID | None = None,
++    start_from: AwareDatetime | None = None,
++    start_to: AwareDatetime | None = None,
++    location: str | None = Query(None, max_length=120),
++    category: str | None = Query(None, max_length=60),
++    available_only: bool = False,
++    include_inactive: bool = False,
++):
++    return svc.list_slots_cursor(
++        db,
++        user,
++        page_size,
++        cursor,
++        resource_id=resource_id,
++        start_from=start_from,
++        start_to=start_to,
++        location=location,
++        category=category,
++        available_only=available_only,
++        include_inactive=include_inactive,
++    )
++
++
+ @router.get("/slots/{slot_id}", response_model=SlotOut, summary="Get a slot with live availability")
+ def get_slot(slot_id: uuid.UUID, db: DB, user: CurrentUser):
+     return svc.get_slot_out(db, user, slot_id)
+diff --git a/backend/app/schemas/common.py b/backend/app/schemas/common.py
+index 1f68f00..fb7775a 100644
+--- a/backend/app/schemas/common.py
++++ b/backend/app/schemas/common.py
+@@ -21,3 +21,9 @@ class ErrorBody(BaseModel):
+ 
+ class ErrorEnvelope(BaseModel):
+     error: ErrorBody
++
++
++class CursorPage(BaseModel, Generic[T]):
++    items: list[T]
++    next_cursor: str | None
++    page_size: int
+diff --git a/backend/app/services/bookings.py b/backend/app/services/bookings.py
+index c15138d..a6da991 100644
+--- a/backend/app/services/bookings.py
++++ b/backend/app/services/bookings.py
+@@ -1,7 +1,7 @@
+ import uuid
+ from datetime import datetime
+ 
+-from sqlalchemy import select
++from sqlalchemy import func, select
+ from sqlalchemy.exc import IntegrityError
+ from sqlalchemy.orm import Session
+ 
+@@ -149,8 +149,18 @@ def list_my_bookings(db: Session, user: Profile, page: int, page_size: int, when
+         if when == "past":
+             stmt = stmt.where((Booking.status != BOOKING_CONFIRMED) | (Slot.start_at <= now))
+         stmt = stmt.order_by(Booking.created_at.desc(), Booking.id.desc())
+-    rows, total = paginate(db, stmt, page, page_size)
+-    return [booking_out(*r) for r in rows], total
++    count_stmt = None
++    if when == "all":
++        count_stmt = (
++            select(func.count())
++            .select_from(Booking)
++            .where(Booking.user_id == user.id)
++        )
++
++    rows, total = paginate(
++        db, stmt, page, page_size, count_stmt=count_stmt
++    )
++    return [booking_out(*row) for row in rows], total
+ 
+ 
+ def promote_next(db: Session, slot: Slot, now: datetime) -> Booking | None:
+diff --git a/backend/app/services/pagination.py b/backend/app/services/pagination.py
+index 2d10d00..354a7a2 100644
+--- a/backend/app/services/pagination.py
++++ b/backend/app/services/pagination.py
+@@ -2,10 +2,21 @@ from sqlalchemy import Select, func, select
+ from sqlalchemy.orm import Session
+ 
+ 
+-def paginate(db: Session, stmt: Select, page: int, page_size: int):
+-    """Count + one bounded page. Callers must supply a stable ORDER BY (ending in a unique id)."""
+-    total = db.execute(
+-        select(func.count()).select_from(stmt.order_by(None).subquery())
+-    ).scalar_one()
+-    rows = db.execute(stmt.limit(page_size).offset((page - 1) * page_size)).all()
++def paginate(
++    db: Session,
++    stmt: Select,
++    page: int,
++    page_size: int,
++    *,
++    count_stmt: Select | None = None,
++):
++    if count_stmt is None:
++        count_stmt = select(func.count()).select_from(
++            stmt.order_by(None).subquery()
++        )
++
++    total = db.execute(count_stmt).scalar_one()
++    rows = db.execute(
++        stmt.limit(page_size).offset((page - 1) * page_size)
++    ).all()
+     return rows, total
+diff --git a/backend/app/services/slots.py b/backend/app/services/slots.py
+index 92388ca..d624293 100644
+--- a/backend/app/services/slots.py
++++ b/backend/app/services/slots.py
+@@ -1,11 +1,12 @@
+ import uuid
+ from datetime import datetime
++import base64
+ 
+-from sqlalchemy import exists, func, select
++from sqlalchemy import exists, func, select, tuple_
+ from sqlalchemy.exc import IntegrityError
+ from sqlalchemy.orm import Session
+ 
+-from app.core.errors import ConflictError, NotFoundError
++from app.core.errors import BadRequestError, ConflictError, NotFoundError
+ from app.core.time import utcnow
+ from app.models.booking import BOOKING_CONFIRMED, Booking
+ from app.models.profile import Profile
+@@ -15,7 +16,6 @@ from app.models.waitlist import WL_WAITING, WaitlistEntry
+ from app.schemas.slots import SlotCreate, SlotOut, SlotUpdate
+ from app.services import policy
+ from app.services.audit import record_audit
+-from app.services.pagination import paginate
+ 
+ EXCLUSION_VIOLATION = "23P01"
+ 
+@@ -73,11 +73,9 @@ def _to_out(row, now: datetime) -> SlotOut:
+     )
+ 
+ 
+-def list_slots(
+-    db: Session,
++def _slot_ids(
+     user: Profile,
+-    page: int,
+-    page_size: int,
++    now: datetime,
+     *,
+     resource_id: uuid.UUID | None,
+     start_from: datetime | None,
+@@ -87,10 +85,16 @@ def list_slots(
+     available_only: bool,
+     include_inactive: bool,
+ ):
+-    now = utcnow()
+-    stmt = _projection(user.id).where(
+-        Slot.start_at >= max(start_from, now) if start_from else Slot.start_at >= now
++    stmt = (
++        select(Slot.id)
++        .join(Resource, Resource.id == Slot.resource_id)
++        .where(
++            Slot.start_at >= max(start_from, now)
++            if start_from
++            else Slot.start_at >= now
++        )
+     )
++
+     if not (include_inactive and policy.is_admin(user.role)):
+         stmt = stmt.where(Resource.is_active.is_(True))
+     if resource_id:
+@@ -103,11 +107,139 @@ def list_slots(
+         stmt = stmt.where(Resource.category == category)
+     if available_only:
+         stmt = stmt.where(
+-            ~exists().where(Booking.slot_id == Slot.id, Booking.status == BOOKING_CONFIRMED)
++            ~exists().where(
++                Booking.slot_id == Slot.id,
++                Booking.status == BOOKING_CONFIRMED,
++            )
++        )
++
++    return stmt
++
++
++def list_slots(
++    db: Session,
++    user: Profile,
++    page: int,
++    page_size: int,
++    *,
++    resource_id: uuid.UUID | None,
++    start_from: datetime | None,
++    start_to: datetime | None,
++    location: str | None,
++    category: str | None,
++    available_only: bool,
++    include_inactive: bool,
++):
++    now = utcnow()
++    candidates = _slot_ids(
++        user,
++        now,
++        resource_id=resource_id,
++        start_from=start_from,
++        start_to=start_to,
++        location=location,
++        category=category,
++        available_only=available_only,
++        include_inactive=include_inactive,
++    )
++
++    total = db.execute(
++        select(func.count()).select_from(candidates.subquery())
++    ).scalar_one()
++
++    page_ids = (
++        candidates.order_by(Slot.start_at, Slot.id)
++        .limit(page_size)
++        .offset((page - 1) * page_size)
++        .subquery()
++    )
++    stmt = (
++        _projection(user.id)
++        .join(page_ids, Slot.id == page_ids.c.id)
++        .order_by(Slot.start_at, Slot.id)
++    )
++
++    rows = db.execute(stmt).all()
++    return [_to_out(row, now) for row in rows], total
++
++
++def list_slots_cursor(
++    db: Session,
++    user: Profile,
++    page_size: int,
++    cursor: str | None,
++    *,
++    resource_id: uuid.UUID | None,
++    start_from: datetime | None,
++    start_to: datetime | None,
++    location: str | None,
++    category: str | None,
++    available_only: bool,
++    include_inactive: bool,
++):
++    now = utcnow()
++    candidates = _slot_ids(
++        user,
++        now,
++        resource_id=resource_id,
++        start_from=start_from,
++        start_to=start_to,
++        location=location,
++        category=category,
++        available_only=available_only,
++        include_inactive=include_inactive,
++    )
++
++    if cursor is not None:
++        try:
++            decoded = base64.b64decode(
++                cursor,
++                altchars=b"-_",
++                validate=True,
++            ).decode("utf-8")
++            start_text, id_text = decoded.split("|")
++            after_start = datetime.fromisoformat(start_text)
++            after_id = uuid.UUID(id_text)
++
++            if after_start.tzinfo is None or after_start.utcoffset() is None:
++                raise ValueError("Cursor time must include a timezone.")
++        except ValueError as exc:
++            raise BadRequestError(
++                "Invalid pagination cursor.",
++                code="invalid_cursor",
++            ) from exc
++
++        candidates = candidates.where(
++            tuple_(Slot.start_at, Slot.id) > (after_start, after_id)
+         )
+-    stmt = stmt.order_by(Slot.start_at, Slot.id)
+-    rows, total = paginate(db, stmt, page, page_size)
+-    return [_to_out(r, now) for r in rows], total
++
++    page_ids = (
++        candidates.order_by(Slot.start_at, Slot.id)
++        .limit(page_size + 1)
++        .subquery()
++    )
++    stmt = (
++        _projection(user.id)
++        .join(page_ids, Slot.id == page_ids.c.id)
++        .order_by(Slot.start_at, Slot.id)
++    )
++
++    rows = db.execute(stmt).all()
++    visible_rows = rows[:page_size]
++    next_cursor = None
++
++    if len(rows) > page_size:
++        last_slot = visible_rows[-1][0]
++        value = f"{last_slot.start_at.isoformat()}|{last_slot.id}"
++        next_cursor = base64.urlsafe_b64encode(
++            value.encode("utf-8")
++        ).decode("ascii")
++
++    return {
++        "items": [_to_out(row, now) for row in visible_rows],
++        "next_cursor": next_cursor,
++        "page_size": page_size,
++    }
+ 
+ 
+ def get_slot_out(db: Session, user: Profile, slot_id: uuid.UUID) -> SlotOut:
+diff --git a/backend/tests/integration/test_resources_and_slots.py b/backend/tests/integration/test_resources_and_slots.py
+index 011ae4e..16bf955 100644
+--- a/backend/tests/integration/test_resources_and_slots.py
++++ b/backend/tests/integration/test_resources_and_slots.py
+@@ -11,6 +11,33 @@ def future(hours):
+     return datetime.now(UTC) + timedelta(hours=hours)
+ 
+ 
++def test_cursor_feed_route_and_stable_pagination(client):
++    member = create_user()
++    start = future(24)
++    slots = [
++        insert_slot(create_resource(f"Room {index}"), start, start + timedelta(hours=1))
++        for index in range(3)
++    ]
++    expected = [str(slot.id) for slot in sorted(slots, key=lambda slot: slot.id)]
++    first = client.get(
++        "/api/v1/slots/feed", params={"page_size": 2}, headers=member.headers
++    )
++    assert first.status_code == 200, first.text
++    first_page = first.json()
++    assert "total" not in first_page
++    assert [item["id"] for item in first_page["items"]] == expected[:2]
++    assert first_page["next_cursor"]
++
++    second = client.get(
++        "/api/v1/slots/feed",
++        params={"page_size": 2, "cursor": first_page["next_cursor"]},
++        headers=member.headers,
++    )
++    assert second.status_code == 200, second.text
++    assert [item["id"] for item in second.json()["items"]] == expected[2:]
++    assert second.json()["next_cursor"] is None
++
++
+ def test_admin_resource_lifecycle_and_audit(client):
+     admin = create_user("admin")
+     r = client.post(
+diff --git a/docker-compose.yml b/docker-compose.yml
+index 654d88c..592183d 100644
+--- a/docker-compose.yml
++++ b/docker-compose.yml
+@@ -33,6 +33,9 @@ services:
+       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+       SMTP_FROM: ${SMTP_FROM:-ReserveHub <no-reply@reservehub.local>}
+       EMAIL_API_KEY: ${EMAIL_API_KEY:-}
++      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
++      DB_POOL_SIZE: ${DB_POOL_SIZE:-5}
++      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-7}
+     depends_on:
+       db: { condition: service_healthy }
+ 
+diff --git a/frontend/src/app/App.test.tsx b/frontend/src/app/App.test.tsx
+index 238bfa5..e69fe2f 100644
+--- a/frontend/src/app/App.test.tsx
++++ b/frontend/src/app/App.test.tsx
+@@ -18,6 +18,7 @@ vi.mock("../lib/auth/AuthContext", () => ({
+ vi.mock("../lib/api/endpoints", () => ({
+   listSlots: () => Promise.resolve({ items: [], total: 0, page: 1, page_size: 10 }),
+   myNotifications: () => Promise.resolve({ items: [], total: 0, page: 1, page_size: 1 }),
++  listSlotsCursor: () => Promise.resolve({ items: [], next_cursor: null, page_size: 10 }),
+ }));
+ 
+ function renderApp(route: string) {
+diff --git a/frontend/src/features/resources/DiscoveryPage.test.tsx b/frontend/src/features/resources/DiscoveryPage.test.tsx
+index 3ebff6c..b71e0eb 100644
+--- a/frontend/src/features/resources/DiscoveryPage.test.tsx
++++ b/frontend/src/features/resources/DiscoveryPage.test.tsx
+@@ -6,21 +6,25 @@ import type { Slot } from "../../lib/api/types";
+ import { renderAt } from "../../test/utils";
+ import { DiscoveryPage } from "./DiscoveryPage";
+ 
+-const listSlots = vi.fn();
+-vi.mock("../../lib/api/endpoints", () => ({ listSlots: (...a: unknown[]) => listSlots(...a) }));
++const listSlotsCursor = vi.fn();
++vi.mock("../../lib/api/endpoints", () => ({ listSlotsCursor: (...a: unknown[]) => listSlotsCursor(...a) }));
+ 
+ const slot = (over: Partial<Slot> = {}): Slot => ({
+   id: "s1", resource_id: "r1", resource_name: "Room A", resource_location: "Floor 2", resource_category: "room",
+   resource_active: true, start_at: "2030-01-01T10:00:00Z", end_at: "2030-01-01T11:00:00Z",
+   is_available: true, booked_by_me: false, waitlist_count: 0, ...over,
+ });
+-const page = (items: Slot[], total = items.length) => ({ items, total, page: 1, page_size: 10 });
++const page = (items: Slot[], nextCursor: string | null = null) => ({
++  items,
++  next_cursor: nextCursor,
++  page_size: 10,
++});
+ 
+-beforeEach(() => listSlots.mockReset());
++beforeEach(() => {listSlotsCursor.mockReset();});
+ 
+ describe("DiscoveryPage", () => {
+   it("lists slots with a status and a link to each one", async () => {
+-    listSlots.mockResolvedValue(
++    listSlotsCursor.mockResolvedValue(
+       page([
+         slot({ id: "s1", resource_name: "Room A", resource_location: "Floor 9" }),
+         slot({ id: "s2", resource_name: "Court 1", is_available: false }),
+@@ -37,32 +41,38 @@ describe("DiscoveryPage", () => {
+   });
+ 
+   it("starts with available slots only and the first page", async () => {
+-    listSlots.mockResolvedValue(page([slot()]));
++    listSlotsCursor.mockResolvedValue(page([slot()]));
+     renderAt(<DiscoveryPage />);
+     await screen.findByText("Room A");
+-    expect(listSlots).toHaveBeenCalledWith(expect.objectContaining({ page: 1, page_size: 10, available_only: true }));
++    expect(listSlotsCursor).toHaveBeenCalledWith(
++      expect.objectContaining({
++        cursor: undefined,
++        page_size: 10,
++        available_only: true,
++      }),
++    );
+   });
+ 
+   it("sends text filters to the API", async () => {
+-    listSlots.mockResolvedValue(page([slot()]));
++    listSlotsCursor.mockResolvedValue(page([slot()]));
+     renderAt(<DiscoveryPage />);
+     await screen.findByText("Room A");
+     await userEvent.type(screen.getByLabelText("Location"), "Floor 2");
+     await userEvent.type(screen.getByLabelText("Category"), "room");
+     await waitFor(() =>
+-      expect(listSlots).toHaveBeenLastCalledWith(expect.objectContaining({ location: "Floor 2", category: "room" })),
++      expect(listSlotsCursor).toHaveBeenLastCalledWith(expect.objectContaining({ location: "Floor 2", category: "room" })),
+     );
+   });
+ 
+   it("converts the date filters to UTC and can include booked slots", async () => {
+-    listSlots.mockResolvedValue(page([slot()]));
++    listSlotsCursor.mockResolvedValue(page([slot()]));
+     renderAt(<DiscoveryPage />);
+     await screen.findByText("Room A");
+     fireEvent.change(screen.getByLabelText("From"), { target: { value: "2030-01-01T10:00" } });
+     fireEvent.change(screen.getByLabelText("Until"), { target: { value: "2030-01-02T10:00" } });
+     await userEvent.click(screen.getByLabelText("Available only"));
+     await waitFor(() => {
+-      const q = listSlots.mock.lastCall?.[0];
++      const q = listSlotsCursor.mock.lastCall?.[0];
+       expect(q.start_from).toBe(new Date("2030-01-01T10:00").toISOString());
+       expect(q.start_to).toBe(new Date("2030-01-02T10:00").toISOString());
+       expect(q.available_only).toBeUndefined();
+@@ -70,24 +80,44 @@ describe("DiscoveryPage", () => {
+   });
+ 
+   it("pages forward and returns to page 1 when a filter changes", async () => {
+-    listSlots.mockResolvedValue(page([slot()], 25));
++    listSlotsCursor.mockImplementation(
++      async (query: { cursor?: string }) =>
++        page([slot()], query.cursor ? null : "page-2"),
++    );
++
+     renderAt(<DiscoveryPage />);
+-    expect(await screen.findByText("Page 1 of 3 · 25 total")).toBeInTheDocument();
++    await screen.findByText("Page 1");
++
+     await userEvent.click(screen.getByRole("button", { name: "Next" }));
+-    expect(await screen.findByText("Page 2 of 3 · 25 total")).toBeInTheDocument();
+-    expect(listSlots).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }));
++    await screen.findByText("Page 2");
++
++    await waitFor(() =>
++      expect(listSlotsCursor).toHaveBeenLastCalledWith(
++        expect.objectContaining({ cursor: "page-2" }),
++      ),
++    );
++
+     await userEvent.type(screen.getByLabelText("Location"), "x");
+-    expect(await screen.findByText("Page 1 of 3 · 25 total")).toBeInTheDocument();
++    await screen.findByText("Page 1");
++
++    await waitFor(() =>
++      expect(listSlotsCursor).toHaveBeenLastCalledWith(
++        expect.objectContaining({
++          cursor: undefined,
++          location: "x",
++        }),
++      ),
++    );
+   });
+ 
+   it("shows an empty state", async () => {
+-    listSlots.mockResolvedValue(page([]));
++    listSlotsCursor.mockResolvedValue(page([]));
+     renderAt(<DiscoveryPage />);
+     expect(await screen.findByText("No slots match your filters.")).toBeInTheDocument();
+   });
+ 
+   it("shows a retryable error", async () => {
+-    listSlots
++    listSlotsCursor
+       .mockRejectedValueOnce(new ApiError(0, "network_error", "Cannot reach the server."))
+       .mockResolvedValue(page([slot()]));
+     renderAt(<DiscoveryPage />);
+diff --git a/frontend/src/features/resources/DiscoveryPage.tsx b/frontend/src/features/resources/DiscoveryPage.tsx
+index 82e03f3..b6f95d3 100644
+--- a/frontend/src/features/resources/DiscoveryPage.tsx
++++ b/frontend/src/features/resources/DiscoveryPage.tsx
+@@ -1,21 +1,23 @@
+ import { useQuery } from "@tanstack/react-query";
+ import { useState } from "react";
+ import { Link } from "react-router-dom";
+-import { Pagination } from "../../components/Pagination";
+ import { QueryState } from "../../components/QueryState";
+ import { StatusBadge } from "../../components/StatusBadge";
+-import { listSlots } from "../../lib/api/endpoints";
+-import type { SlotQuery } from "../../lib/api/types";
++import { listSlotsCursor } from "../../lib/api/endpoints";
++import type { CursorSlotQuery } from "../../lib/api/types";
+ import { formatRange, localInputToIso } from "../../lib/format";
+ 
+ const PAGE_SIZE = 10;
+ 
+ export function DiscoveryPage() {
+-  const [page, setPage] = useState(1);
++  const [cursors, setCursors] = useState<Array<string | undefined>>([
++    undefined,
++  ]);
++  const page = cursors.length;
+   const [filters, setFilters] = useState({ location: "", category: "", from: "", to: "", availableOnly: true });
+ 
+-  const query: SlotQuery = {
+-    page,
++  const query: CursorSlotQuery = {
++    cursor: cursors[cursors.length - 1],
+     page_size: PAGE_SIZE,
+     location: filters.location || undefined,
+     category: filters.category || undefined,
+@@ -23,11 +25,15 @@ export function DiscoveryPage() {
+     start_to: filters.to ? localInputToIso(filters.to) : undefined,
+     available_only: filters.availableOnly || undefined,
+   };
+-  const q = useQuery({ queryKey: ["slots", query], queryFn: () => listSlots(query) });
++
++  const q = useQuery({
++    queryKey: ["slots", query],
++    queryFn: () => listSlotsCursor(query),
++  });
+ 
+   const set = <K extends keyof typeof filters>(key: K, value: (typeof filters)[K]) => {
+     setFilters((f) => ({ ...f, [key]: value }));
+-    setPage(1);
++    setCursors([undefined]);
+   };
+ 
+   return (
+@@ -78,8 +84,42 @@ export function DiscoveryPage() {
+               </li>
+             ))}
+           </ul>
+-          {q.data && <Pagination page={page} pageSize={PAGE_SIZE} total={q.data.total} onPage={setPage} />}
+         </QueryState>
++        {(q.data !== undefined || page > 1) && (
++          <nav
++            aria-label="Pagination"
++            className="mt-4 flex items-center justify-between text-sm"
++          >
++            <span>Page {page}</span>
++
++            <div className="flex gap-2">
++              <button
++                type="button"
++                className="btn"
++                disabled={page <= 1 || q.isFetching}
++                onClick={() =>
++                  setCursors((previous) => previous.slice(0, -1))
++                }
++              >
++                Previous
++              </button>
++
++              <button
++                type="button"
++                className="btn"
++                disabled={!q.data?.next_cursor || q.isFetching}
++                onClick={() => {
++                  const nextCursor = q.data?.next_cursor;
++                  if (nextCursor) {
++                    setCursors((previous) => [...previous, nextCursor]);
++                  }
++                }}
++              >
++                Next
++              </button>
++            </div>
++          </nav>
++        )}
+       </div>
+     </section>
+   );
+diff --git a/frontend/src/lib/api/endpoints.ts b/frontend/src/lib/api/endpoints.ts
+index c9d63fc..bd4c67b 100644
+--- a/frontend/src/lib/api/endpoints.ts
++++ b/frontend/src/lib/api/endpoints.ts
+@@ -1,7 +1,7 @@
+ import { api } from "./client";
+ import type {
+   AdminBooking, AppNotification, AuditEvent, Booking, Me, Page, Resource, ResourceInput, Slot,
+-  SlotQuery, WaitlistEntry, AuthResponse, MessageResponse,
++  SlotQuery, WaitlistEntry, AuthResponse, MessageResponse, CursorPage, CursorSlotQuery,
+ } from "./types";
+ 
+ export const getMe = () => api<Me>("/me");
+@@ -60,3 +60,8 @@ export const forgotPassword = (email: string) =>
+   api<MessageResponse>("/auth/forgot-password", { method: "POST", body: { email } });
+ export const resetPassword = (token: string, password: string) =>
+   api<MessageResponse>("/auth/reset-password", { method: "POST", body: { token, password } });
++
++export const listSlotsCursor = (query: CursorSlotQuery) =>
++  api<CursorPage<Slot>>("/slots/feed", {
++    query: { ...query },
++  });
+diff --git a/frontend/src/lib/api/types.ts b/frontend/src/lib/api/types.ts
+index 7df2141..801a556 100644
+--- a/frontend/src/lib/api/types.ts
++++ b/frontend/src/lib/api/types.ts
+@@ -49,3 +49,13 @@ export interface AuthResponse {
+   refresh_token: string; refresh_expires_in: number; user: Me;
+ }
+ export interface MessageResponse { message: string }
++
++export interface CursorPage<T> {
++  items: T[];
++  next_cursor: string | null;
++  page_size: number;
++}
++
++export type CursorSlotQuery = Omit<SlotQuery, "page"> & {
++  cursor?: string;
++};
+diff --git a/scripts/loadtest.js b/scripts/loadtest.js
+index 6519085..86441af 100644
+--- a/scripts/loadtest.js
++++ b/scripts/loadtest.js
+@@ -5,6 +5,8 @@ import http from "k6/http";
+ import { check, sleep } from "k6";
+ 
+ const BASE = __ENV.BASE || "http://localhost:8000";
++const SLOT_PATH =
++  __ENV.SLOT_PATH || "/api/v1/slots?available_only=true&page_size=20";
+ const TOKENS = (__ENV.TOKENS || "").split(",").filter(Boolean);
+ 
+ export const options = {
+@@ -16,7 +18,7 @@ export const options = {
+ export default function () {
+   const t = TOKENS[__VU % TOKENS.length];
+   const params = { headers: { Authorization: `Bearer ${t}` } };
+-  const slots = http.get(`${BASE}/api/v1/slots?available_only=true&page_size=20`, params);
++  const slots = http.get(`${BASE}${SLOT_PATH}`, params);
+   check(slots, { "slots 200": (r) => r.status === 200 });
+   const mine = http.get(`${BASE}/api/v1/bookings/me?page_size=20`, params);
+   check(mine, { "bookings 200": (r) => r.status === 200 });
