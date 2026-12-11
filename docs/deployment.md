@@ -1,7 +1,7 @@
 # Deploying ReserveHub
 
 ReserveHub uses Neon for PostgreSQL, Render for the API, Vercel for the
-frontend, and Resend for transactional email.
+frontend, and Brevo's HTTPS API for transactional email.
 
 The API handles registration, password hashing, JWT authentication,
 email verification, and refresh tokens.
@@ -62,18 +62,30 @@ Apply migrations before directing users to a new release.
 
 ## 3. Configure email delivery
 
-In Resend, add your sending domain and complete its DNS verification.
-Create an API key with permission to send email from that domain.
+Create a Brevo Free account and complete its account activation steps.
+In Settings > Senders, Domains, IPs > Senders, add a sender named ReserveHub
+with an email address you control, such as your Gmail address. Complete
+the verification code sent to that inbox.
+
+In Settings > SMTP & API > API Keys & MCP, generate an API key with
+transactional-email sending access.
 
 The API needs these settings.
 
 ```dotenv
-EMAIL_API_KEY=YOUR_RESEND_API_KEY
-SMTP_FROM=ReserveHub <no-reply@your-verified-domain.com>
+EMAIL_API_KEY=YOUR_BREVO_API_KEY
+SMTP_FROM=ReserveHub <your-verified-address@gmail.com>
 ```
 
-The variable `SMTP_FROM` supplies the sender address even though the
-current mailer sends through Resend's HTTP API.
+The variable `SMTP_FROM` supplies the verified sender address. The mailer
+uses `https://api.brevo.com/v3/smtp/email` over HTTPS, which works with
+Render Free's outbound network rules.
+
+Brevo supports verifying an individual sender address. When using a Gmail
+sender, Brevo may replace the displayed sender domain with its own
+`brevosend.com` domain. Its Free plan currently includes 300 email sends
+per day. Confirm your account's sending status and available quota in
+the Brevo dashboard.
 
 Email delivery is required for account verification and password resets.
 Confirm delivery to an actual recipient before opening registration.
@@ -100,8 +112,8 @@ Configure the following environment variables in Render.
 | `REFRESH_TOKEN_DAYS` | `30` |
 | `CORS_ORIGINS` | Exact frontend HTTPS origin |
 | `FRONTEND_URL` | Frontend HTTPS origin used in email links |
-| `EMAIL_API_KEY` | Resend API key |
-| `SMTP_FROM` | Sender on your verified domain |
+| `EMAIL_API_KEY` | Brevo API key |
+| `SMTP_FROM` | Verified sender, such as `ReserveHub <your-address@gmail.com>` |
 | `WEB_CONCURRENCY` | Start with `1` |
 | `DB_POOL_SIZE` | `5` |
 | `DB_MAX_OVERFLOW` | `5` |

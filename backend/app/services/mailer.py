@@ -1,6 +1,9 @@
-"""Outgoing email over SMTP (standard library only)."""
+"""Transactional email delivery through Brevo's HTTPS API."""
 
 import logging
+from email.utils import parseaddr
+
+import httpx
 
 from app.core.config import get_settings
 
@@ -18,12 +21,16 @@ def send_email(to: str, subject: str, body: str) -> None:
             logger.error("email_not_configured", extra={"subject": subject})
         return
     try:
-        import httpx
-
+        sender_name, sender_email = parseaddr(s.smtp_from)
         r = httpx.post(
-            "https://api.resend.com/emails",
-            headers={"Authorization": f"Bearer {s.email_api_key}"},
-            json={"from": s.smtp_from, "to": [to], "subject": subject, "text": body},
+            "https://api.brevo.com/v3/smtp/email",
+            headers={"api-key": s.email_api_key, "Accept": "application/json"},
+            json={
+                "sender": {"name": sender_name or "ReserveHub", "email": sender_email},
+                "to": [{"email": to}],
+                "subject": subject,
+                "textContent": body,
+            },
             timeout=15,
         )
         r.raise_for_status()
