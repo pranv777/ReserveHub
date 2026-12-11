@@ -1,60 +1,238 @@
-# Deployment: Supabase (auth + database) · Render (API) · Vercel (frontend)
+# Deploying ReserveHub
 
-> These steps have not been executed by the author of the files; verify with the checklist at the end.
-> Provider UIs and free-tier limits change, so check each provider's current docs.
+ReserveHub uses Neon for PostgreSQL, Render for the API, Vercel for the
+frontend, and Resend for transactional email.
 
-## 1. Supabase (one project = auth + PostgreSQL)
-1. Create a project; save the **database password**.
-2. Authentication → URL Configuration: Site URL = your Vercel URL (add it after step 4; add `http://localhost:5173` too).
-3. Collect: Project URL, anon key, JWKS URL `https://<ref>.supabase.co/auth/v1/.well-known/jwks.json`,
-   issuer `https://<ref>.supabase.co/auth/v1`.
-4. Dashboard → **Connect**: copy a **Session pooler** string (IPv4-friendly, port 5432) for migrations and the API.
-   Direct connections may be IPv6-only and unreachable from Render; the **Transaction pooler** (port 6543) also works for
-   the API (the app disables prepared statements) but use session/direct for migrations.
-5. Apply the schema (pick ONE):
-   ```bash
-   # A) psql
-   DATABASE_URL='postgresql://postgres.<ref>:<password>@<pooler-host>:5432/postgres' scripts/migrate_sql.sh
-   # B) Alembic
-   cd backend && DATABASE_URL='postgresql://postgres.<ref>:<password>@<pooler-host>:5432/postgres' alembic upgrade head
-   # C) Supabase SQL editor: paste database/sql/migrations/0001_initial_schema.sql, run, then 0002_lockdown_rls.sql
-   ```
-   Migration `0002` turns on row-level security on every table (no policies) and revokes `anon`/`authenticated`
-   grants, so the public anon key cannot read or write your tables through Supabase's REST API. Check Dashboard →
-   Table Editor shows RLS enabled on each table.
-6. Rollback: `database/sql/migrations/*.down.sql` (0001's drops all data) — prefer Supabase backups.
+The API handles registration, password hashing, JWT authentication,
+email verification, and refresh tokens.
 
-## 2. Render (API)
-1. New → Blueprint → select the repo (uses `render.yaml`), or New → Web Service → Docker with root `backend`.
-2. Environment variables (secrets are entered in the dashboard):
-   | Var | Value |
-   |---|---|
-   | `DATABASE_URL` | Supabase pooler string from step 1.4 (`postgresql://postgres.<ref>:<password>@<host>:<port>/postgres`) |
-   | `CORS_ORIGINS` | your Vercel URL(s), comma separated, exact origin, no trailing slash, no `*` |
-   | `SUPABASE_JWKS_URL` | JWKS URL (leave `SUPABASE_JWT_SECRET` unset) |
-   | `JWT_ISSUER` | `https://<ref>.supabase.co/auth/v1` |
-3. Health check `/api/v1/health/live`; readiness `/api/v1/health/ready` checks the database.
-4. Free instances sleep when idle, so the first request after a pause is slow. Render terminates HTTPS.
+## 1. Create the production database
 
-## 3. Vercel (frontend)
-1. Import the repo; **Root Directory = `frontend`** (`vercel.json` provides the SPA rewrite).
-2. Environment variables (public by design): `VITE_API_BASE_URL` = Render URL (no trailing slash),
-   `VITE_SUPABASE_URL` = `https://<ref>.supabase.co`, `VITE_SUPABASE_ANON_KEY`.
-3. Deploy, then add the Vercel URL to Supabase (Site URL / redirect URLs) and to Render `CORS_ORIGINS`.
-   Preview deployments have other origins; add them to `CORS_ORIGINS` only if you need them.
+Create a Neon project and select the production database and role.
 
-## 4. First admin
-Sign up on the deployed site and open it once (creates your `profiles` row), then:
-```bash
-psql "$DATABASE_URL" -v email='you@example.com' -f database/sql/seed_admin.sql
+Copy both PostgreSQL connection URLs from the connection dialog.
+
+- Use the pooled connection URL for the API. Its hostname contains `-pooler`.
+- Use the direct connection URL for Alembic migrations.
+
+Preserve the connection URL's SSL parameters.
+
+Use the same database-owner role for migrations and the API. The current
+row-level security configuration relies on the table owner having access.
+
+## 2. Apply database migrations
+
+From the project root, enter `backend` and activate its virtual environment.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
-(or run the `UPDATE profiles SET role='admin' WHERE email='…'` statement in the Supabase SQL editor).
 
-## 5. Checklist (verify, then tick)
-- [ ] `GET <render-url>/api/v1/health/ready` → 200
-- [ ] Sign up/in on the Vercel URL works, no CORS errors in the console
-- [ ] Book → cancel; second user joins waitlist → promoted after the first cancels
-- [ ] Member sees "Not authorised" on `/admin/*`; admin can create a resource and slot
-- [ ] Table Editor shows RLS enabled on all tables; `curl <supabase-url>/rest/v1/profiles -H "apikey: <anon>"` returns an error or empty result, never rows
-- [ ] No secrets in git; service-role key is not used anywhere
-- [ ] Add rate limiting in front of the API (not implemented in-app)
+Run all migrations using the raw Neon direct connection URL.
+
+```powershell
+$migrationUrl = Read-Host "Paste the Neon direct PostgreSQL URL" -AsSecureString
+$previousDatabaseUrl = $env:DATABASE_URL
+
+try {
+    $env:DATABASE_URL = [System.Net.NetworkCredential]::new(
+        "",
+        $migrationUrl
+    ).Password
+
+    python -m alembic upgrade head
+
+    if ($LASTEXITCODE -ne 0) {
+        throw "Database migration failed."
+    }
+
+    python -m alembic current
+}
+finally {
+    $env:DATABASE_URL = $previousDatabaseUrl
+}
+```
+
+Confirm that the reported revision matches the latest migration in
+`backend/migrations/versions`.
+
+Apply migrations before directing users to a new release.
+
+## 3. Configure email delivery
+
+In Resend, add your sending domain and complete its DNS verification.
+Create an API key with permission to send email from that domain.
+
+The API needs these settings.
+
+```dotenv
+EMAIL_API_KEY=YOUR_RESEND_API_KEY
+SMTP_FROM=ReserveHub <no-reply@your-verified-domain.com>
+```
+
+The variable `SMTP_FROM` supplies the sender address even though the
+current mailer sends through Resend's HTTP API.
+
+Email delivery is required for account verification and password resets.
+Confirm delivery to an actual recipient before opening registration.
+
+## 4. Deploy the API to Render
+
+Create a Render Blueprint from the repository's root `render.yaml`.
+Select the branch containing the tested deployment changes.
+
+The Blueprint builds `backend/Dockerfile` using `backend` as its Docker
+build context.
+
+Configure the following environment variables in Render.
+
+| Variable | Value |
+|---|---|
+| `ENVIRONMENT` | `production` |
+| `LOG_LEVEL` | `INFO` |
+| `DATABASE_URL` | Neon pooled PostgreSQL URL |
+| `JWT_SECRET` | Persistent random secret with at least 32 characters |
+| `JWT_ISSUER` | `reservehub` |
+| `JWT_AUDIENCE` | `authenticated` |
+| `ACCESS_TOKEN_MINUTES` | `15` |
+| `REFRESH_TOKEN_DAYS` | `30` |
+| `CORS_ORIGINS` | Exact frontend HTTPS origin |
+| `FRONTEND_URL` | Frontend HTTPS origin used in email links |
+| `EMAIL_API_KEY` | Resend API key |
+| `SMTP_FROM` | Sender on your verified domain |
+| `WEB_CONCURRENCY` | Start with `1` |
+| `DB_POOL_SIZE` | `5` |
+| `DB_MAX_OVERFLOW` | `5` |
+
+The Blueprint generates `JWT_SECRET` when creating the service.
+Keep that value persistent across deployments.
+
+If configuring the service manually, generate a secret locally.
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Store the generated value in Render's environment settings.
+
+Use a worker count appropriate for the hosting instance's CPU and memory.
+Each worker has its own database connection pool.
+
+The maximum application connection allowance is approximately:
+
+```text
+workers × (DB_POOL_SIZE + DB_MAX_OVERFLOW)
+```
+
+The Dockerfile starts Uvicorn and reads Render's `PORT` environment variable.
+
+Record the deployed API HTTPS URL.
+
+The Blueprint uses `/api/v1/health/live` for its health check.
+Verify database connectivity separately through `/api/v1/health/ready`.
+
+## 5. Deploy the frontend to Vercel
+
+Import the same repository and select the deployment branch.
+
+Configure the project.
+
+| Setting | Value |
+|---|---|
+| Root Directory | `frontend` |
+| Framework | Vite |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
+
+Set the production frontend environment variable.
+
+```dotenv
+VITE_API_BASE_URL=https://YOUR_API_HOST
+```
+
+Use the API origin without `/api/v1`. The frontend API client adds that path.
+
+The existing `frontend/vercel.json` provides the SPA rewrite for routes
+such as `/signin`, `/availability`, and `/verify-email`.
+
+Deploy the frontend and record its production HTTPS origin.
+
+Update the Render service with that exact origin.
+
+```dotenv
+CORS_ORIGINS=https://YOUR_FRONTEND_HOST
+FRONTEND_URL=https://YOUR_FRONTEND_HOST
+```
+
+Use origins without trailing slashes.
+
+If the frontend URL was unavailable during the initial API setup, finish
+these settings before testing registration or password-reset emails.
+
+Deploy the updated Render configuration.
+
+Changes to `VITE_API_BASE_URL` require a new frontend deployment because
+Vite embeds that value during the build.
+
+## 6. Create the first administrator
+
+Register an account through the deployed frontend and verify its email.
+
+In the Neon SQL editor, promote that account.
+
+```sql
+UPDATE profiles
+SET role = 'admin'
+WHERE lower(email) = lower('your-email@example.com');
+```
+
+Confirm the update.
+
+```sql
+SELECT id, email, role
+FROM profiles
+WHERE lower(email) = lower('your-email@example.com');
+```
+
+Reload the application or sign in again to refresh the displayed role.
+
+## 7. Verify the deployment
+
+Check API readiness.
+
+```powershell
+$apiUrl = "https://YOUR_API_HOST"
+Invoke-RestMethod "$apiUrl/api/v1/health/ready"
+```
+
+Confirm the following through the deployed frontend.
+
+- [ ] API readiness returns `ready`.
+- [ ] Registration delivers a verification email.
+- [ ] The verification link opens the deployed frontend and signs in.
+- [ ] Login and logout work.
+- [ ] Password-reset emails arrive and their links work.
+- [ ] Refreshing the browser restores a valid session.
+- [ ] Availability filters and cursor pagination work.
+- [ ] A member can book and cancel a slot.
+- [ ] A second member can join the waitlist.
+- [ ] Cancellation promotes the oldest eligible waitlist member.
+- [ ] Members cannot access admin functionality.
+- [ ] An administrator can manage resources and slots.
+- [ ] Direct navigation to frontend routes works.
+- [ ] Browser requests complete without CORS errors.
+
+## 8. Subsequent releases
+
+Commit and push the changes to the deployment branch.
+
+Apply new database migrations using the direct Neon connection.
+Deploy the backend and frontend, then repeat the relevant verification steps.
+
+Keep database credentials, JWT secrets, and email API keys in hosting
+environment settings. The frontend receives only its public API URL.
+
+Local benchmark results describe the tested local configuration.
+Measure the deployed environment separately.

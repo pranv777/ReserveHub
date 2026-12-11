@@ -1,21 +1,23 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Pagination } from "../../components/Pagination";
 import { QueryState } from "../../components/QueryState";
 import { StatusBadge } from "../../components/StatusBadge";
-import { listSlots } from "../../lib/api/endpoints";
-import type { SlotQuery } from "../../lib/api/types";
+import { listSlotsCursor } from "../../lib/api/endpoints";
+import type { CursorSlotQuery } from "../../lib/api/types";
 import { formatRange, localInputToIso } from "../../lib/format";
 
 const PAGE_SIZE = 10;
 
 export function DiscoveryPage() {
-  const [page, setPage] = useState(1);
+  const [cursors, setCursors] = useState<Array<string | undefined>>([
+    undefined,
+  ]);
+  const page = cursors.length;
   const [filters, setFilters] = useState({ location: "", category: "", from: "", to: "", availableOnly: true });
 
-  const query: SlotQuery = {
-    page,
+  const query: CursorSlotQuery = {
+    cursor: cursors[cursors.length - 1],
     page_size: PAGE_SIZE,
     location: filters.location || undefined,
     category: filters.category || undefined,
@@ -23,11 +25,15 @@ export function DiscoveryPage() {
     start_to: filters.to ? localInputToIso(filters.to) : undefined,
     available_only: filters.availableOnly || undefined,
   };
-  const q = useQuery({ queryKey: ["slots", query], queryFn: () => listSlots(query) });
+
+  const q = useQuery({
+    queryKey: ["slots", query],
+    queryFn: () => listSlotsCursor(query),
+  });
 
   const set = <K extends keyof typeof filters>(key: K, value: (typeof filters)[K]) => {
     setFilters((f) => ({ ...f, [key]: value }));
-    setPage(1);
+    setCursors([undefined]);
   };
 
   return (
@@ -78,8 +84,42 @@ export function DiscoveryPage() {
               </li>
             ))}
           </ul>
-          {q.data && <Pagination page={page} pageSize={PAGE_SIZE} total={q.data.total} onPage={setPage} />}
         </QueryState>
+        {(q.data !== undefined || page > 1) && (
+          <nav
+            aria-label="Pagination"
+            className="mt-4 flex items-center justify-between text-sm"
+          >
+            <span>Page {page}</span>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="btn"
+                disabled={page <= 1 || q.isFetching}
+                onClick={() =>
+                  setCursors((previous) => previous.slice(0, -1))
+                }
+              >
+                Previous
+              </button>
+
+              <button
+                type="button"
+                className="btn"
+                disabled={!q.data?.next_cursor || q.isFetching}
+                onClick={() => {
+                  const nextCursor = q.data?.next_cursor;
+                  if (nextCursor) {
+                    setCursors((previous) => [...previous, nextCursor]);
+                  }
+                }}
+              >
+                Next
+              </button>
+            </div>
+          </nav>
+        )}
       </div>
     </section>
   );

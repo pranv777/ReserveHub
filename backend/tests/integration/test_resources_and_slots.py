@@ -11,6 +11,31 @@ def future(hours):
     return datetime.now(UTC) + timedelta(hours=hours)
 
 
+def test_cursor_feed_route_and_stable_pagination(client):
+    member = create_user()
+    start = future(24)
+    slots = [
+        insert_slot(create_resource(f"Room {index}"), start, start + timedelta(hours=1))
+        for index in range(3)
+    ]
+    expected = [str(slot.id) for slot in sorted(slots, key=lambda slot: slot.id)]
+    first = client.get("/api/v1/slots/feed", params={"page_size": 2}, headers=member.headers)
+    assert first.status_code == 200, first.text
+    first_page = first.json()
+    assert "total" not in first_page
+    assert [item["id"] for item in first_page["items"]] == expected[:2]
+    assert first_page["next_cursor"]
+
+    second = client.get(
+        "/api/v1/slots/feed",
+        params={"page_size": 2, "cursor": first_page["next_cursor"]},
+        headers=member.headers,
+    )
+    assert second.status_code == 200, second.text
+    assert [item["id"] for item in second.json()["items"]] == expected[2:]
+    assert second.json()["next_cursor"] is None
+
+
 def test_admin_resource_lifecycle_and_audit(client):
     admin = create_user("admin")
     r = client.post(

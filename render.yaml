@@ -1,4 +1,5 @@
-# Render Blueprint for the API. Frontend -> Vercel, auth + database -> Supabase (see docs/deployment.md).
+# Render Blueprint for the ReserveHub API.
+# Database -> Neon, frontend -> Vercel, transactional email -> Resend.
 services:
   - type: web
     name: reservehub-api
@@ -7,7 +8,7 @@ services:
     dockerContext: ./backend
     plan: free                       # free instances sleep when idle (cold starts); use a paid plan for production
     healthCheckPath: /api/v1/health/live
-    # Migrations are applied separately (scripts/migrate_sql.sh, the Supabase SQL editor, or `alembic upgrade head` from your machine).
+        # Apply migrations separately with Alembic using Neon's direct connection URL.
     # On paid plans you may instead add:   preDeployCommand: alembic upgrade head
     envVars:
       - key: ENVIRONMENT

@@ -49,3 +49,13 @@ export interface AuthResponse {
   refresh_token: string; refresh_expires_in: number; user: Me;
 }
 export interface MessageResponse { message: string }
+
+export interface CursorPage<T> {
+  items: T[];
+  next_cursor: string | null;
+  page_size: number;
+}
+
+export type CursorSlotQuery = Omit<SlotQuery, "page"> & {
+  cursor?: string;
+};
