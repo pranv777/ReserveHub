@@ -33,7 +33,8 @@ class Settings(BaseSettings):
     # Links in emails point here (the deployed frontend origin, no trailing slash needed).
     frontend_url: str = "http://localhost:5173"
 
-    # Outgoing mail (SMTP). Leave smtp_host empty to disable sending.
+    # Transactional email uses Brevo's HTTPS API and EMAIL_API_KEY.
+    # SMTP_FROM supplies the verified sender identity.
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_user: str = ""
